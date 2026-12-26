@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "acopitch",
+    "slug": "acopitch",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "acopitch",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFFAF3",
+    "ios": { "bundleIdentifier": "com.acomarcho.acopitch", "supportsTablet": true },
+    "android": {
+      "package": "com.acomarcho.acopitch",
+      "permissions": ["android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"],
+      "adaptiveIcon": { "backgroundColor": "#BFE6F7", "foregroundImage": "./assets/icon-foreground.png" }
+    },
+    "web": { "output": "single", "bundler": "metro", "favicon": "./assets/icon.png" },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      ["expo-splash-screen", { "backgroundColor": "#BFE6F7", "image": "./assets/icon-foreground.png", "imageWidth": 220 }],
+      [
+        "react-native-audio-api",
+        {
+          "iosBackgroundMode": false,
+          "iosMicrophonePermission": "acopitch listens to you hum to check your notes. Nothing is recorded or sent anywhere.",
+          "androidPermissions": [],
+          "androidForegroundService": false,
+          "enableFFmpeg": false
+        }
+      ]
+    ],
+    "experiments": { "typedRoutes": true, "reactCompiler": true }
+  }
+}
