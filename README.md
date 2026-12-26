@@ -1,0 +1,38 @@
+# acopitch
+
+A small Duolingo-style game that teaches relative pitch. It plays DO in a random key, and you hum the RE, MI, FA, SO, LA, SI or high DO. Works on the web and on phones, offline, without an account.
+
+## How a question goes
+
+1. DO plays, and you are asked for a note.
+2. You hum it and hold it steady for 3 seconds. Any octave counts, except for high DO.
+3. Within half a semitone is right.
+4. If it is off, you hear your note and the right one, and guess whether yours was higher or lower. Then you see how far off it was.
+
+"I can't talk now" swaps humming for picking one of a few sounds.
+
+## Run it
+
+Needs Node 24 and pnpm.
+
+| | |
+| --- | --- |
+| `pnpm install` | once |
+| `pnpm web` | website with live reload |
+| `pnpm build:web` | website in `dist/`, works offline after the first visit |
+| `pnpm preview:web` | serves `dist/` on port 14330 |
+| `pnpm android` | runs on a connected Android phone or emulator |
+| `pnpm build:android` | `dist-android/acopitch.apk`, needs `JAVA_HOME` (JDK 17) and `ANDROID_HOME` |
+| `pnpm check` | types and tests |
+
+Browsers only allow the microphone on https pages and on localhost. A web host has to send every address to `index.html`.
+
+The APK is signed with the debug key. That is fine for trying it out, not for the Play Store.
+
+## Where things are
+
+- `src/core`: plain functions. Notes, levels, pitch reading, hold tracking and the sound itself. No Effect services, no React.
+- `src/services`: everything that can fail or takes time, written in [Effect](https://effect.website). `Lesson.ts` is one lesson from start to finish. The microphone, speaker and storage are services, so the tests swap in fake ones.
+- `src/components`, `src/app`: screens. They show the state of the lesson and send it events.
+
+Only two files know which device they run on: `MicrophoneLive.web.ts` and `MicrophoneLive.ts` (phones).

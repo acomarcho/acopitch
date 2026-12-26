@@ -1,0 +1,130 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Effect, Option, Random } from 'effect';
+
+import { emptyHold, stepHold } from '@/core/hold';
+import { LEVELS, starsFor } from '@/core/levels';
+import { directionOf, isCorrect, judgeHum, judgePick, pitchOf } from '@/core/music';
+import { readPitch } from '@/core/pitch';
+import { makeQuestions } from '@/core/questions';
+import { renderNote } from '@/core/synth';
+
+import { hum, type Melody } from './voice';
+
+/** Runs a hum through the real pitch reader and hold tracker. */
+const listen = (melody: Melody, seconds: number, options?: Parameters<typeof hum>[2]) => {
+  let hold = emptyHold;
+  for (const frame of hum(melody, seconds, options)) {
+    const [next, [status]] = stepHold(hold, readPitch(frame));
+    hold = next;
+    if (status && Option.isSome(status.answer)) return { at: frame.at, pitch: status.answer.value };
+  }
+  return undefined;
+};
+
+describe('reading a pitch', () => {
+  it('reads every note the app can play to within 5 cents', () => {
+    for (let pitch = 43; pitch <= 79; pitch++) {
+      for (const sampleRate of [22050, 44100, 48000]) {
+        const size = sampleRate === 22050 ? 2048 : 4096;
+        const samples = renderNote(pitch, sampleRate).slice(sampleRate / 2, sampleRate / 2 + size);
+        const read = Option.getOrThrow(readPitch({ samples, sampleRate, at: 0 }).pitch);
+        assert.closeTo(read, pitch, 0.05, `note ${pitch} at ${sampleRate} Hz`);
+      }
+    }
+  });
+
+  it('hears nothing in silence and in noise', () => {
+    assert.isUndefined(listen(() => undefined, 5, { noise: 0 }));
+    assert.isUndefined(listen(() => undefined, 5, { noise: 0.2 }));
+  });
+});
+
+describe('holding a note', () => {
+  it('answers after 3 seconds of a natural hum', () => {
+    for (const pitch of [45, 52, 60, 67, 74]) {
+      const answer = listen(() => pitch, 5);
+      assert.closeTo(answer!.pitch, pitch, 0.1);
+      assert.closeTo(answer!.at, 3.1, 0.2);
+    }
+  });
+
+  it('ignores the slide into the note', () => {
+    const answer = listen((t) => 60 - Math.max(0, 0.4 - t) * 5, 5);
+    assert.closeTo(answer!.pitch, 60, 0.1);
+  });
+
+  it('survives a short breath but not a long one', () => {
+    const breath =
+      (length: number): Melody =>
+      (t) =>
+        t > 1.5 && t < 1.5 + length ? undefined : 57;
+    assert.closeTo(listen(breath(0.1), 6)!.at, 3.1, 0.2);
+    assert.isAbove(listen(breath(0.8), 6)!.at, 5);
+  });
+
+  it('starts over when the voice moves to another note', () => {
+    const answer = listen((t) => (t < 2 ? 57 : 60), 7);
+    assert.closeTo(answer!.pitch, 60, 0.1);
+    assert.isAbove(answer!.at, 5);
+  });
+
+  it('never accepts a voice that keeps sliding', () => {
+    assert.isUndefined(listen((t) => 50 + t * 1.5, 8));
+  });
+});
+
+describe('judging', () => {
+  it('accepts any octave, and up to half a semitone off', () => {
+    for (const pitch of [52, 64, 76, 64.45, 51.55])
+      assert.isTrue(isCorrect(judgeHum('MI', 60, pitch)));
+    for (const pitch of [64.6, 63.4, 65, 60]) assert.isFalse(isCorrect(judgeHum('MI', 60, pitch)));
+  });
+
+  it('knows the direction and compares in the octave of the voice', () => {
+    const flat = judgeHum('SO', 60, 54);
+    assert.strictEqual(flat.target, 55);
+    assert.strictEqual(directionOf(flat), 'lower');
+    assert.strictEqual(directionOf(judgeHum('SO', 60, 68)), 'higher');
+  });
+
+  it('does not take the DO that was just played for high DO', () => {
+    const same = judgeHum('HIGH_DO', 48, 48);
+    assert.isFalse(isCorrect(same));
+    assert.strictEqual(directionOf(same), 'lower');
+    assert.isTrue(isCorrect(judgeHum('HIGH_DO', 48, 60)));
+    assert.isTrue(isCorrect(judgeHum('HIGH_DO', 48, 72)));
+  });
+
+  it('gives stars for first tries', () => {
+    assert.deepStrictEqual(
+      [10, 9, 7, 5, 4].map((n) => starsFor(n, 10)),
+      [3, 3, 2, 1, 0]
+    );
+  });
+});
+
+describe('questions', () => {
+  it.effect('fit every level, for 50 different shuffles', () =>
+    Effect.gen(function* () {
+      for (const level of LEVELS) {
+        for (const voice of ['low', 'high'] as const) {
+          const questions = yield* makeQuestions(level, voice);
+          assert.lengthOf(questions, level.questions);
+          assert.sameMembers([...new Set(questions.map((q) => q.note))], [...level.notes]);
+          if (level.introduces) assert.strictEqual(questions[0]!.note, level.introduces);
+          questions.forEach((q, i) => {
+            assert.notStrictEqual(q.key, questions[i - 1]?.key);
+            assert.lengthOf(new Set(q.options), level.notes.length === 1 ? 3 : 4);
+            const right = q.options.filter((o) => isCorrect(judgePick(q.note, q.key, o)));
+            assert.deepStrictEqual(right, [pitchOf(q.note, q.key)]);
+          });
+        }
+      }
+    }).pipe((run) =>
+      Effect.forEach(
+        Array.from({ length: 50 }, (_, i) => i),
+        (seed) => Random.withSeed(run, `s${seed}`)
+      )
+    )
+  );
+});
