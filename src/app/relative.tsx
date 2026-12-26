@@ -50,6 +50,9 @@ function LevelStop({
   const short = note === 'HIGH_DO' ? 'DO' : note;
   return (
     <View ref={current ? onLayoutCurrent : undefined} className="items-center gap-1.5">
+      {current && (
+        <View className="absolute -top-2 h-[100px] w-[100px] rounded-full bg-butter-soft" />
+      )}
       <Pressable
         role="link"
         aria-label={`${level.title}, ${stars > 0 ? `${stars} of 3 stars` : unlocked ? 'ready' : 'locked'}`}
@@ -57,8 +60,7 @@ function LevelStop({
         onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: level.id } })}
         className={cn(
           'group h-[84px] w-[84px] rounded-full outline-none web:focus-visible:ring-4 web:focus-visible:ring-sky-deep',
-          unlocked ? look.edge : 'bg-line-edge',
-          current && 'ring-8 ring-butter-soft'
+          unlocked ? look.edge : 'bg-line-edge'
         )}>
         <View
           className={cn(
