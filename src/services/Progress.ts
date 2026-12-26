@@ -1,0 +1,66 @@
+import * as Context from 'effect/Context';
+import * as Effect from 'effect/Effect';
+import * as Layer from 'effect/Layer';
+import * as Option from 'effect/Option';
+import * as Schema from 'effect/Schema';
+import * as SubscriptionRef from 'effect/SubscriptionRef';
+import * as KeyValueStore from 'effect/persistence/KeyValueStore';
+
+import type { Level, Stars } from '@/core/levels';
+
+export const Save = Schema.Struct({
+  stars: Schema.Record(Schema.String, Schema.Literals([0, 1, 2, 3])),
+  voice: Schema.Literals(['low', 'high']),
+});
+export type Save = typeof Save.Type;
+
+const KEY = 'progress-v1';
+const FRESH: Save = { stars: {}, voice: 'low' };
+
+export class Progress extends Context.Service<
+  Progress,
+  {
+    readonly save: SubscriptionRef.SubscriptionRef<Save>;
+    /** Keeps the best result of a level. */
+    finish(level: Level, stars: Stars): Effect.Effect<void>;
+    setVoice(voice: Save['voice']): Effect.Effect<void>;
+  }
+>()('acopitch/Progress') {
+  static readonly layer = Layer.effect(
+    Progress,
+    Effect.gen(function* () {
+      const store = KeyValueStore.toSchemaStore(yield* KeyValueStore.KeyValueStore, Save);
+      const loaded = yield* store.get(KEY).pipe(
+        Effect.map(Option.getOrElse(() => FRESH)),
+        // Unreadable progress must not lock the student out of the app.
+        Effect.catchTag(['KeyValueStoreError', 'SchemaError'], (error) =>
+          Effect.logWarning('Starting fresh, saved progress is unreadable', error).pipe(
+            Effect.as(FRESH)
+          )
+        )
+      );
+      const save = yield* SubscriptionRef.make(loaded);
+
+      const change = Effect.fnUntraced(function* (update: (save: Save) => Save) {
+        const next = yield* SubscriptionRef.updateAndGet(save, update);
+        yield* store.set(KEY, next).pipe(
+          // The app keeps working from memory when the device refuses to store it.
+          Effect.catchTag(['KeyValueStoreError', 'SchemaError'], (error) =>
+            Effect.logWarning('Progress was not saved', error)
+          )
+        );
+      });
+
+      return Progress.of({
+        save,
+        finish: Effect.fn('Progress.finish')((level, stars) =>
+          change((s) => ({
+            ...s,
+            stars: { ...s.stars, [level.id]: Math.max(stars, s.stars[level.id] ?? 0) as Stars },
+          }))
+        ),
+        setVoice: Effect.fn('Progress.setVoice')((voice) => change((s) => ({ ...s, voice }))),
+      });
+    })
+  );
+}

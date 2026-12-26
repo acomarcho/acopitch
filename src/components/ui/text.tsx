@@ -1,0 +1,18 @@
+import * as React from 'react';
+import { Text as RNText } from 'react-native';
+
+import { cn } from '@/lib/utils';
+
+/** Lets a button set the text style of whatever it holds. */
+export const TextClassContext = React.createContext<string | undefined>(undefined);
+
+export function Text({ className, ...props }: React.ComponentProps<typeof RNText>) {
+  const inherited = React.useContext(TextClassContext);
+  return <RNText className={cn('font-body text-base text-ink', inherited, className)} {...props} />;
+}
+
+export function Heading({ className, ...props }: React.ComponentProps<typeof RNText>) {
+  return (
+    <RNText role="heading" className={cn('font-display text-2xl text-ink', className)} {...props} />
+  );
+}
