@@ -2,6 +2,7 @@
 export { default as ArrowDown } from 'lucide-react-native/icons/arrow-down';
 export { default as ArrowUp } from 'lucide-react-native/icons/arrow-up';
 export { default as AudioLines } from 'lucide-react-native/icons/audio-lines';
+export { default as Check } from 'lucide-react-native/icons/check';
 export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
 export { default as Flag } from 'lucide-react-native/icons/flag';
 export { default as Hand } from 'lucide-react-native/icons/hand';

@@ -8,7 +8,7 @@ import type { StepProps } from '@/components/lesson/types';
 import { ScaleSteps } from '@/components/ScaleSteps';
 import { Button, QuietButton } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { Heading, StepHeading, Text } from '@/components/ui/text';
+import { StepHeading, Text } from '@/components/ui/text';
 import { NOTES } from '@/core/music';
 import { cn } from '@/lib/utils';
 import { LessonEvent, type Phase } from '@/services/Lesson';
@@ -27,7 +27,7 @@ export function Asking({ state, question, send, phase }: StepProps & { phase: As
     <View className="grow gap-5">
       <View className="items-center gap-5 pt-2">
         <StepHeading className="text-center text-4xl leading-[44px]">
-          Find the <Heading className="text-4xl text-coral">{NOTES[question.note].name}</Heading>
+          Find the <Text className="font-display text-4xl text-coral">{NOTES[question.note].name}</Text>
         </StepHeading>
         <ScaleSteps target={question.note} playing={playingDo ? 'DO' : undefined} />
       </View>

@@ -15,14 +15,27 @@ export const SCALE = Object.keys(NOTES) as ReadonlyArray<Note>;
 
 export type Voice = 'low' | 'high';
 
-/** Lowest DO for each voice. The other keys are the semitones above it. */
-const LOWEST_DO: Record<Voice, number> = { low: 43, high: 55 };
-
-/** High DO has to be sung an octave up, so its keys stop early to stay singable. */
-export const keysFor = (voice: Voice, note: Note): ReadonlyArray<number> =>
-  Array.from({ length: note === 'HIGH_DO' ? 8 : 12 }, (_, i) => LOWEST_DO[voice] + i);
+/**
+ * The lowest and highest pitch a lesson may play or ask for. Saved progress uses the ids
+ * `low` and `high`, so they stay as they are.
+ */
+export const VOICES: Record<Voice, { name: string; lowest: number; highest: number; range: string }> =
+  {
+    low: { name: 'Male', lowest: 43, highest: 67, range: 'G2 – G4' },
+    high: { name: 'Female', lowest: 53, highest: 76, range: 'F3 – E5' },
+  };
 
 export const pitchOf = (note: Note, key: number): number => key + NOTES[note].semitones;
+
+/**
+ * The DOs a question can use: the whole scale above each of them fits the voice.
+ * High DO has to be sung an octave up, so its keys stop early to stay comfortable.
+ */
+export const keysFor = (voice: Voice, note: Note): ReadonlyArray<number> => {
+  const { lowest, highest } = VOICES[voice];
+  const fitting = highest - pitchOf('HIGH_DO', lowest) + 1;
+  return Array.from({ length: note === 'HIGH_DO' ? 8 : fitting }, (_, i) => lowest + i);
+};
 
 export const midiToHz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
 export const hzToMidi = (hz: number): number => 69 + 12 * Math.log2(hz / 440);

@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Seal } from '@/components/Seal';
+import { VoicePicker } from '@/components/VoicePicker';
 import { Icon } from '@/components/ui/icon';
 import { Heading, Text } from '@/components/ui/text';
 import { LEVELS, passedCount } from '@/core/levels';
@@ -53,6 +54,8 @@ export default function Home() {
         className="-mt-8 grow rounded-t-[36px] bg-cream px-5 pt-8"
         style={{ paddingBottom: insets.bottom + 32 }}>
         <View className="mx-auto w-full max-w-xl gap-8">
+          <VoicePicker voice={save?.voice} />
+
           <Pressable
             role="link"
             aria-label="Relative pitch"
