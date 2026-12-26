@@ -23,6 +23,8 @@ export type Mode = 'hum' | 'pick';
 export type Phase = Data.TaggedEnum<{
   /** Waiting for the student to start. Browsers need that tap before they allow sound. */
   Intro: {};
+  /** The browser is asking the student to allow the microphone. */
+  MicOpening: {};
   /** DO is playing. */
   Cue: {};
   Humming: { readonly progress: number; readonly heard: boolean };
@@ -128,10 +130,19 @@ export const makeLesson = Effect.fn('makeLesson')(function* (level: Level) {
 
   const cue = (question: Question) => show(Phase.Cue()).pipe(Effect.andThen(play(question.key)));
 
+  /** A quick start stays invisible. A slow one means there is a permission question to answer. */
+  const openMic = Effect.raceFirst(
+    RcRef.get(mic),
+    Effect.sleep('300 millis').pipe(
+      Effect.andThen(show(Phase.MicOpening())),
+      Effect.andThen(Effect.never)
+    )
+  );
+
   /** Listens until the student has held one steady note. */
   const humAnswer = Effect.fnUntraced(function* (question: Question) {
     // Opened before DO plays, so a permission popup does not cover the sound.
-    const frames = yield* RcRef.get(mic);
+    const frames = yield* openMic;
     yield* cue(question);
     yield* show(Phase.Humming({ progress: 0, heard: false }));
     const pitch = yield* frames.pipe(
@@ -179,6 +190,8 @@ export const makeLesson = Effect.fn('makeLesson')(function* (level: Level) {
               Effect.flatMap((event) => (event ? Effect.succeed(event) : pickAnswer(question)))
             );
       const outcome = yield* attempt.pipe(
+        // A microphone that stopped never comes back, so the next try has to open a new one.
+        Effect.tapErrorTag('MicFailed', () => RcRef.invalidate(mic)),
         Effect.catchTag(['MicBlocked', 'MicMissing', 'MicFailed'], (error) =>
           show(Phase.MicTrouble({ error })).pipe(Effect.andThen(waitFor('TryAgain', 'ChangeMode')))
         ),

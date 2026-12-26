@@ -15,6 +15,8 @@ const toMicError = (cause: unknown): MicError => {
   return new MicFailed({ cause });
 };
 
+const turnOff = (media: MediaStream) => media.getTracks().forEach((track) => track.stop());
+
 const openStream = Effect.acquireRelease(
   Effect.suspend(() =>
     // Browsers hide the microphone from pages that are not served over https.
@@ -22,14 +24,19 @@ const openStream = Effect.acquireRelease(
       ? Effect.fail(new MicMissing())
       : Effect.tryPromise({
           // These clean-ups are made for speech and bend the pitch of a hum.
-          try: () =>
-            navigator.mediaDevices.getUserMedia({
+          try: async (signal) => {
+            const media = await navigator.mediaDevices.getUserMedia({
               audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-            }),
+            });
+            // The student moved on before answering the browser.
+            if (signal.aborted) turnOff(media);
+            return media;
+          },
           catch: toMicError,
         })
   ),
-  (media) => Effect.sync(() => media.getTracks().forEach((track) => track.stop()))
+  (media) => Effect.sync(() => turnOff(media)),
+  { interruptible: true }
 );
 
 const failed = (cause: unknown) => new MicFailed({ cause });

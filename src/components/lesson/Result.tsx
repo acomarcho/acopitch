@@ -6,7 +6,7 @@ import { OffsetMeter } from '@/components/lesson/OffsetMeter';
 import type { StepProps } from '@/components/lesson/types';
 import { SealBubble } from '@/components/Seal';
 import { Button, QuietButton } from '@/components/ui/button';
-import { Heading, Text } from '@/components/ui/text';
+import { StepHeading, Text } from '@/components/ui/text';
 import { type Direction, directionOf, isCorrect, NOTES, type Take } from '@/core/music';
 import { LessonEvent } from '@/services/Lesson';
 
@@ -44,11 +44,10 @@ export function Result({
     <View className="grow gap-6">
       <View className="grow items-center justify-center gap-6">
         <SealBubble mood={correct ? 'sing' : 'smile'} />
-        <Heading
-          aria-live="polite"
+        <StepHeading
           className={`text-center text-3xl leading-[38px] ${correct ? 'text-mint' : ''}`}>
           {title}
-        </Heading>
+        </StepHeading>
         <OffsetMeter offset={take.offset} />
         <Text className="font-strong text-lg text-ink-soft">{describe(take)}</Text>
         {!correct && <CompareSounds state={state} question={question} send={send} take={take} />}

@@ -70,6 +70,7 @@ function Step({
   if (!question) return null;
   const props = { state, question, send };
   switch (phase._tag) {
+    case 'MicOpening':
     case 'Cue':
     case 'Humming':
     case 'Picking':

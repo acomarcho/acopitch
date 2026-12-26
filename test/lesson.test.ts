@@ -16,7 +16,7 @@ import { TestClock } from 'effect/testing';
 import { LEVELS } from '@/core/levels';
 import { pitchOf } from '@/core/music';
 import type { Frame } from '@/core/pitch';
-import { MicBlocked, type MicError, SoundFailed } from '@/services/errors';
+import { MicBlocked, type MicError, MicFailed, SoundFailed } from '@/services/errors';
 import { LessonEvent, makeLesson, type Phase } from '@/services/Lesson';
 import { Microphone } from '@/services/Microphone';
 import { Progress } from '@/services/Progress';
@@ -28,7 +28,12 @@ const MI = LEVELS[0]!;
 
 /** A lesson with a pretend singer, speaker and storage. Only the hardware is fake. */
 const setup = Effect.fnUntraced(function* (
-  options: { micError?: MicError; soundBreaks?: number; storage?: Record<string, string> } = {}
+  options: {
+    micError?: MicError;
+    micAsks?: boolean;
+    soundBreaks?: number;
+    storage?: Record<string, string>;
+  } = {}
 ) {
   const singing = yield* Ref.make<number | undefined>(undefined);
   const micError = yield* Ref.make(options.micError);
@@ -36,6 +41,8 @@ const setup = Effect.fnUntraced(function* (
   const played: Array<number> = [];
   let micOpens = 0;
   let micCloses = 0;
+  let unplugged = 0;
+  const unplug = () => (unplugged = micOpens);
   const cache = new Map<number, ReadonlyArray<Frame>>();
   const voiceAt = (pitch: number) => {
     const frames = cache.get(pitch) ?? hum(() => pitch, 1);
@@ -49,12 +56,15 @@ const setup = Effect.fnUntraced(function* (
       open: Effect.gen(function* () {
         const error = yield* Ref.get(micError);
         if (error) return yield* Effect.fail(error);
+        if (options.micAsks) return yield* Effect.never;
         yield* Effect.acquireRelease(
           Effect.sync(() => void micOpens++),
           () => Effect.sync(() => void micCloses++)
         );
         let tick = 0;
+        const plug = micOpens;
         const read = Effect.gen(function* () {
+          if (plug <= unplugged) return yield* new MicFailed({ cause: 'unplugged' });
           const pitch = yield* Ref.get(singing);
           const at = (yield* Effect.clockWith((clock) => clock.currentTimeMillis)) / 1000;
           if (pitch === undefined)
@@ -115,6 +125,7 @@ const setup = Effect.fnUntraced(function* (
     sing,
     mic,
     micError,
+    unplug,
   };
 });
 
@@ -213,6 +224,31 @@ describe('a lesson', () => {
       yield* t.send(LessonEvent.ChangeMode({ mode: 'hum' }));
       yield* t.reach('Humming');
       assert.strictEqual(t.mic().opens, 1);
+    })
+  );
+
+  it.effect('an unplugged microphone works again after plugging it back in', () =>
+    Effect.gen(function* () {
+      const t = yield* setup();
+      yield* t.send(start);
+      yield* t.reach('Humming');
+      t.unplug();
+      assert.strictEqual((yield* t.reach('MicTrouble')).error._tag, 'MicFailed');
+      yield* t.send(LessonEvent.TryAgain());
+      yield* t.reach('Humming');
+      yield* t.sing(yield* t.target);
+      yield* t.reach('Result');
+      assert.strictEqual(t.mic().opens, 2);
+    })
+  );
+
+  it.effect('an unanswered permission question does not block picking', () =>
+    Effect.gen(function* () {
+      const t = yield* setup({ micAsks: true });
+      yield* t.send(start);
+      yield* t.reach('MicOpening');
+      yield* t.send(LessonEvent.ChangeMode({ mode: 'pick' }));
+      yield* t.reach('Picking');
     })
   );
 

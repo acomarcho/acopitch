@@ -54,15 +54,12 @@ export function Intro({ level, state, send }: { level: Level; state: LessonState
       </View>
 
       <View className="gap-3">
-        <View
-          role="radiogroup"
-          aria-label="Your voice"
-          className="flex-row rounded-[18px] bg-ink/5 p-1">
+        <View role="group" aria-label="Your voice" className="flex-row rounded-[18px] bg-ink/5 p-1">
           {VOICES.map(({ voice: option, label }) => (
             <Pressable
               key={option}
-              role="radio"
-              aria-checked={voice === option}
+              role="button"
+              aria-pressed={voice === option}
               onPress={() => setVoice(option)}
               className={cn(
                 'h-11 flex-1 items-center justify-center rounded-[14px] outline-none web:focus-visible:ring-4 web:focus-visible:ring-sky-deep',

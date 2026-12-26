@@ -1,5 +1,4 @@
 import * as Effect from 'effect/Effect';
-import * as Fiber from 'effect/Fiber';
 import * as Stream from 'effect/Stream';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 import { useEffect, useState } from 'react';
@@ -11,7 +10,7 @@ import { runtime } from '@/services/runtime';
 export const useProgress = (): Save | undefined => {
   const [save, setSave] = useState<Save>();
   useEffect(() => {
-    const fiber = runtime.runFork(
+    const cancel = runtime.runCallback(
       Effect.gen(function* () {
         const progress = yield* Progress;
         yield* SubscriptionRef.changes(progress.save).pipe(
@@ -19,7 +18,7 @@ export const useProgress = (): Save | undefined => {
         );
       })
     );
-    return () => void runtime.runFork(Fiber.interrupt(fiber));
+    return () => cancel();
   }, []);
   return save;
 };

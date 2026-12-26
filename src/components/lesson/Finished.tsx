@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { SealBubble } from '@/components/Seal';
 import { Button, QuietButton } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { Heading, Text } from '@/components/ui/text';
+import { StepHeading, Text } from '@/components/ui/text';
 import type { Phase } from '@/services/Lesson';
 
 const TITLES = ['Almost there', 'Level passed', 'Nice ears!', 'Perfect ears!'] as const;
@@ -38,7 +38,7 @@ export function Finished({
         </View>
         <SealBubble mood={passed ? 'sing' : 'sleep'} />
         <View className="items-center gap-2">
-          <Heading className="text-4xl leading-[44px]">{TITLES[stars]}</Heading>
+          <StepHeading className="text-4xl leading-[44px]">{TITLES[stars]}</StepHeading>
           <Text className="text-lg text-ink-soft">
             {correct} of {total} on the first try
           </Text>

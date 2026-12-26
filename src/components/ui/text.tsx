@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Text as RNText } from 'react-native';
+import { Platform, Text as RNText } from 'react-native';
 
 import { cn } from '@/lib/utils';
 
@@ -14,5 +14,21 @@ export function Text({ className, ...props }: React.ComponentProps<typeof RNText
 export function Heading({ className, ...props }: React.ComponentProps<typeof RNText>) {
   return (
     <RNText role="heading" className={cn('font-display text-2xl text-ink', className)} {...props} />
+  );
+}
+
+/** The heading of a new step. It takes the focus, so screen readers read it out on the web. */
+export function StepHeading({ className, ...props }: React.ComponentProps<typeof RNText>) {
+  const heading = React.useRef<React.ComponentRef<typeof RNText>>(null);
+  React.useEffect(() => {
+    if (Platform.OS === 'web') heading.current?.focus();
+  }, []);
+  return (
+    <Heading
+      ref={heading}
+      {...(Platform.OS === 'web' ? { tabIndex: -1 } : {})}
+      className={cn('web:outline-none', className)}
+      {...props}
+    />
   );
 }

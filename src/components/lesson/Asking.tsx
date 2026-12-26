@@ -8,12 +8,12 @@ import type { StepProps } from '@/components/lesson/types';
 import { ScaleSteps } from '@/components/ScaleSteps';
 import { Button, QuietButton } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { Heading, Text } from '@/components/ui/text';
+import { Heading, StepHeading, Text } from '@/components/ui/text';
 import { NOTES } from '@/core/music';
 import { cn } from '@/lib/utils';
 import { LessonEvent, type Phase } from '@/services/Lesson';
 
-type AskingPhase = Extract<Phase, { _tag: 'Cue' | 'Humming' | 'Picking' }>;
+type AskingPhase = Extract<Phase, { _tag: 'MicOpening' | 'Cue' | 'Humming' | 'Picking' }>;
 
 /** When nothing was heard for this long, the student gets a hint. */
 const QUIET_MS = 6000;
@@ -26,9 +26,9 @@ export function Asking({ state, question, send, phase }: StepProps & { phase: As
   return (
     <View className="grow gap-5">
       <View className="items-center gap-5 pt-2">
-        <Heading className="text-center text-4xl leading-[44px]">
+        <StepHeading className="text-center text-4xl leading-[44px]">
           Find the <Heading className="text-4xl text-coral">{NOTES[question.note].name}</Heading>
-        </Heading>
+        </StepHeading>
         <ScaleSteps target={question.note} playing={playingDo ? 'DO' : undefined} />
       </View>
 
@@ -56,7 +56,7 @@ export function Asking({ state, question, send, phase }: StepProps & { phase: As
         )}
         <Button
           variant="plain"
-          disabled={phase._tag === 'Cue'}
+          disabled={phase._tag !== 'Humming' && phase._tag !== 'Picking'}
           onPress={() => send(LessonEvent.Listen({ pitches: [question.key] }))}>
           <Icon as={Volume2} className="text-ocean" />
           <Text>Hear DO again</Text>
@@ -84,13 +84,15 @@ function Status({ phase }: { phase: AskingPhase }) {
   }, [waiting]);
 
   const text =
-    phase._tag === 'Cue'
-      ? 'This is DO'
-      : waiting
-        ? quiet
-          ? "I can't hear you yet"
-          : 'Now hum it'
-        : 'Hold it steady';
+    phase._tag === 'MicOpening'
+      ? 'Allow the microphone to start'
+      : phase._tag === 'Cue'
+        ? 'This is DO'
+        : waiting
+          ? quiet
+            ? "I can't hear you yet"
+            : 'Now hum it'
+          : 'Hold it steady';
   return (
     <Text aria-live="polite" className="font-strong text-lg text-ink-soft">
       {text}
@@ -101,17 +103,16 @@ function Status({ phase }: { phase: AskingPhase }) {
 function Options({ question, phase, state, send }: StepProps & { phase: AskingPhase }) {
   const picked = phase._tag === 'Picking' ? Option.getOrUndefined(phase.picked) : undefined;
   return (
-    <View role="radiogroup" aria-label="Sounds" className="w-full flex-row flex-wrap gap-3">
+    <View role="group" aria-label="Sounds" className="w-full flex-row flex-wrap gap-3">
       {question.options.map((pitch, i) => {
         const selected = pitch === picked;
         return (
           <Button
             key={pitch}
-            role="radio"
-            aria-checked={selected}
+            aria-pressed={selected}
             aria-label={`Sound ${i + 1}`}
             variant={selected ? 'selected' : 'plain'}
-            disabled={phase._tag === 'Cue'}
+            disabled={phase._tag !== 'Picking'}
             className={cn('flex-1', question.options.length === 3 ? 'min-w-[30%]' : 'min-w-[46%]')}
             faceClassName="min-h-[84px]"
             onPress={() => send(LessonEvent.Pick({ pitch }))}>

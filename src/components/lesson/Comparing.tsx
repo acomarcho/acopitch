@@ -7,7 +7,7 @@ import type { StepProps } from '@/components/lesson/types';
 import { SealBubble } from '@/components/Seal';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { Heading, Text } from '@/components/ui/text';
+import { StepHeading, Text } from '@/components/ui/text';
 import { NOTES, type Take } from '@/core/music';
 import { LessonEvent } from '@/services/Lesson';
 
@@ -20,9 +20,9 @@ export function Comparing({ state, question, send, take }: StepProps & { take: T
         <SealBubble mood={Option.isSome(state.playing) ? 'listen' : 'think'} />
         <View className="items-center gap-2">
           <Text className="font-strong text-lg text-coral">Not quite</Text>
-          <Heading className="text-center text-3xl leading-[38px]">
+          <StepHeading className="text-center text-3xl leading-[38px]">
             Was yours higher or lower than {name}?
-          </Heading>
+          </StepHeading>
         </View>
         <CompareSounds state={state} question={question} send={send} take={take} />
       </View>

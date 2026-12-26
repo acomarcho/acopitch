@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { SealBubble } from '@/components/Seal';
 import { Button, QuietButton } from '@/components/ui/button';
-import { Heading, Text } from '@/components/ui/text';
+import { StepHeading, Text } from '@/components/ui/text';
 import type { Send } from '@/hooks/useLesson';
 import type { MicError, SoundFailed } from '@/services/errors';
 import { LessonEvent } from '@/services/Lesson';
@@ -30,7 +30,7 @@ export function Trouble({ error, send }: { error: MicError | SoundFailed; send: 
       <View className="grow items-center justify-center gap-6">
         <SealBubble mood="think" />
         <View className="items-center gap-2">
-          <Heading className="text-center text-3xl leading-[38px]">{title}</Heading>
+          <StepHeading className="text-center text-3xl leading-[38px]">{title}</StepHeading>
           <Text className="max-w-xs text-center text-ink-soft">{hint}</Text>
         </View>
       </View>
