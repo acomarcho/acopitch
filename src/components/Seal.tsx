@@ -11,6 +11,9 @@ import Svg, { Ellipse, G, Path, Rect } from 'react-native-svg';
 
 export type SealMood = 'smile' | 'listen' | 'sing' | 'think' | 'sleep';
 
+/** Something small to tell two seals apart. */
+export type SealOutfit = 'bow' | 'bow-tie';
+
 const OUTLINE = {
   stroke: '#7A5A60',
   strokeWidth: 4.5,
@@ -67,8 +70,31 @@ const Mouth = ({ mood }: { mood: SealMood }) => {
   return <Path fill="none" {...OUTLINE} stroke={DARK} d="M128 139c1 7 10 7 12 0 2 7 11 7 12 0" />;
 };
 
+const RIBBON = 'M0 0C-14-20-40-24-42-12v24c2 12 28 8 42-12C14-20 40-24 42-12v24C40 24 14 20 0 0Z';
+
+const Outfit = ({ outfit }: { outfit: SealOutfit }) => {
+  const look =
+    outfit === 'bow'
+      ? { fill: '#FF8F88', transform: 'translate(206 50) rotate(28)' }
+      : { fill: '#4FA8CC', transform: 'translate(140 171) scale(0.9)' };
+  return (
+    <G transform={look.transform}>
+      <Path {...OUTLINE} fill={look.fill} d={RIBBON} />
+      <Ellipse {...OUTLINE} cx={0} cy={0} rx={10} ry={11} fill={look.fill} />
+    </G>
+  );
+};
+
 /** The mascot: a small, squishy white seal who loves singing. It peeks over whatever is below it. */
-export function Seal({ mood = 'smile', width = 200 }: { mood?: SealMood; width?: number }) {
+export function Seal({
+  mood = 'smile',
+  width = 200,
+  outfit,
+}: {
+  mood?: SealMood;
+  width?: number;
+  outfit?: SealOutfit;
+}) {
   const breath = useSharedValue(0);
   useEffect(() => {
     breath.value = withRepeat(
@@ -118,7 +144,8 @@ export function Seal({ mood = 'smile', width = 200 }: { mood?: SealMood; width?:
         </G>
         <Ellipse cx={140} cy={128} rx={7.5} ry={5} fill={DARK} />
         <Mouth mood={mood} />
-        {mood === 'smile' && (
+        {outfit && <Outfit outfit={outfit} />}
+        {mood === 'smile' && !outfit && (
           <Path fill="#fff" {...OUTLINE} d="M222 172c14-18 34-24 42-14 7 10-6 28-28 36" />
         )}
         {mood === 'think' && (

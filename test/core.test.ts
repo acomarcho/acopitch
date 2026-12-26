@@ -107,7 +107,11 @@ describe('questions', () => {
   it.effect('fit every level, for 50 different shuffles', () =>
     Effect.gen(function* () {
       for (const level of LEVELS) {
-        for (const voice of ['low', 'high'] as const) {
+        // G2 to G4 for male voices, F3 to E5 for female ones.
+        for (const [voice, lowest, highest] of [
+          ['low', 43, 67],
+          ['high', 53, 76],
+        ] as const) {
           const questions = yield* makeQuestions(level, voice);
           assert.lengthOf(questions, level.questions);
           assert.sameMembers([...new Set(questions.map((q) => q.note))], [...level.notes]);
@@ -117,6 +121,10 @@ describe('questions', () => {
             assert.lengthOf(new Set(q.options), level.notes.length === 1 ? 3 : 4);
             const right = q.options.filter((o) => isCorrect(judgePick(q.note, q.key, o)));
             assert.deepStrictEqual(right, [pitchOf(q.note, q.key)]);
+            for (const pitch of [q.key, ...q.options]) {
+              assert.isAtLeast(pitch, lowest);
+              assert.isAtMost(pitch, highest);
+            }
           });
         }
       }

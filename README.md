@@ -9,6 +9,8 @@ A small Duolingo-style game that teaches relative pitch. It plays DO in a random
 3. Within half a semitone is right.
 4. If it is off, you hear your note and the right one, and guess whether yours was higher or lower. Then you see how far off it was.
 
+The voice picked on the front page keeps every note in range: G2 to G4 for male, F3 to E5 for female. The limits are in `VOICES` in `src/core/music.ts`.
+
 "I can't talk now" swaps humming for picking one of a few sounds.
 
 ## Run it

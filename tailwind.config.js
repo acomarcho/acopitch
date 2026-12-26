@@ -2,6 +2,8 @@
 module.exports = {
   content: ['./src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
+  // There is no dark theme. NativeWind crashes on `pnpm web` with the default, 'media'.
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
