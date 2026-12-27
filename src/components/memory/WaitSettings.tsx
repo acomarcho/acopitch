@@ -5,11 +5,12 @@ import { Music } from '@/components/ui/icons';
 import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { MELODY_SECONDS } from '@/core/memory';
-import { setMelody, setMelodySeconds, useProgress } from '@/hooks/useProgress';
+import { setMelody, setMelodySeconds } from '@/hooks/useProgress';
+import type { Save } from '@/services/Progress';
 
 /** How long the wait between the notes and the answer is, and whether a melody plays in it. */
-export function WaitSettings() {
-  const { melodySeconds = MELODY_SECONDS[0], melody = true } = useProgress() ?? {};
+export function WaitSettings({ save }: { save: Save }) {
+  const { melodySeconds = MELODY_SECONDS[0], melody = false } = save;
   return (
     <View className="gap-6">
       <View className="gap-3">
@@ -27,7 +28,13 @@ export function WaitSettings() {
           ))}
         </View>
       </View>
-      <Switch icon={Music} label="Waiting melody" on={melody} onChange={() => setMelody(!melody)} />
+      <Switch
+        icon={Music}
+        label="Waiting melody"
+        hint="Plays a tune while you wait, to make it harder"
+        on={melody}
+        onChange={() => setMelody(!melody)}
+      />
     </View>
   );
 }

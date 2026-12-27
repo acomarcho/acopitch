@@ -7,9 +7,11 @@ import { WaitSettings } from '@/components/memory/WaitSettings';
 import { IconButton } from '@/components/ui/icon-button';
 import { SlidersHorizontal, X } from '@/components/ui/icons';
 import { Heading, Text } from '@/components/ui/text';
+import { useProgress } from '@/hooks/useProgress';
 
 /** Opens the wait settings on top of a round, which keeps going behind them. */
 export function RoundSettings({ playing }: { playing: boolean }) {
+  const save = useProgress();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -51,7 +53,7 @@ export function RoundSettings({ playing }: { playing: boolean }) {
                   onPress={close}
                 />
               </View>
-              <WaitSettings />
+              {save && <WaitSettings save={save} />}
             </View>
           </Animated.View>
         </View>

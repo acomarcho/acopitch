@@ -16,7 +16,7 @@ export const Save = Schema.Struct({
   helper: Schema.optionalKey(Schema.Boolean),
   /** How long pitch memory waits, usually with a melody. Missing until it is changed. */
   melodySeconds: Schema.optionalKey(Schema.Literals(MELODY_SECONDS)),
-  /** Whether that melody plays at all. Without it the wait is silent. On when missing. */
+  /** Whether that melody plays at all. Without it the wait is silent. Missing until it is changed, and then off. */
   melody: Schema.optionalKey(Schema.Boolean),
 });
 export type Save = typeof Save.Type;

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NoteSlots } from '@/components/memory/NoteSlots';
-import { WaitSettings } from '@/components/memory/WaitSettings';
+import { StageSettings } from '@/components/memory/StageSettings';
 import { SealBubble } from '@/components/Seal';
 import { StarRow } from '@/components/StarRow';
 import { TopBar } from '@/components/TopBar';
@@ -86,6 +86,8 @@ export default function PitchMemory() {
             <SealBubble mood="listen" size={148} />
           </View>
 
+          <StageSettings save={save} />
+
           <View className="gap-4">
             {STAGES.map((stage) => (
               <StageCard
@@ -97,8 +99,6 @@ export default function PitchMemory() {
               />
             ))}
           </View>
-
-          <WaitSettings />
         </View>
       </ScrollView>
     </View>
