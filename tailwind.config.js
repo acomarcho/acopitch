@@ -15,7 +15,7 @@ module.exports = {
         ocean: { DEFAULT: '#1F7A9C', edge: '#155C77', soft: '#DDF2FB' },
         grape: { DEFAULT: '#7A63C9', edge: '#5B47A3', soft: '#EBE6FF' },
         mint: { DEFAULT: '#1F8059', edge: '#145F41', soft: '#D8F5E6' },
-        butter: { DEFAULT: '#FFC94D', soft: '#FFF0C9' },
+        butter: { DEFAULT: '#FFC94D', edge: '#DFA21F', soft: '#FFF0C9' },
       },
       fontFamily: {
         display: ['Fredoka_600SemiBold'],

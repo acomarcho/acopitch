@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Comparing } from '@/components/lesson/Comparing';
 import { Finished } from '@/components/lesson/Finished';
+import { HelperToggle } from '@/components/lesson/HelperToggle';
 import { Intro } from '@/components/lesson/Intro';
 import { Asking } from '@/components/lesson/Asking';
 import { Result } from '@/components/lesson/Result';
@@ -29,7 +30,9 @@ function Lesson({ level, onRestart }: { level: Level; onRestart: () => void }) {
   return (
     <View className="flex-1 bg-cream" style={{ paddingTop: insets.top }}>
       <View className="mx-auto w-full max-w-xl px-5">
-        <TopBar back="/relative" leave progress={progressOf(state)} label="Lesson progress" />
+        <TopBar back="/relative" leave progress={progressOf(state)} label="Lesson progress">
+          <HelperToggle />
+        </TopBar>
       </View>
       <ScrollView className="flex-1" contentContainerClassName="grow">
         <View

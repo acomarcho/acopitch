@@ -8,7 +8,7 @@ import { MPEGDecoder } from 'mpg123-decoder';
 
 import { emptyHold, stepHold } from '@/core/hold';
 import { LEVELS, starsFor } from '@/core/levels';
-import { directionOf, isCorrect, judgeHum, judgePick, midiToHz, pitchOf } from '@/core/music';
+import { directionOf, isCorrect, judgeHum, judgePick, midiToHz, pitchOf, placeHum, SCALE } from '@/core/music';
 import { NOTE_SECONDS, RECORDED, recordingFor } from '@/core/piano';
 import { readPitch } from '@/core/pitch';
 import { makeQuestions } from '@/core/questions';
@@ -146,6 +146,33 @@ describe('judging', () => {
     assert.strictEqual(directionOf(same), 'lower');
     assert.isTrue(isCorrect(judgeHum('HIGH_DO', 48, 60)));
     assert.isTrue(isCorrect(judgeHum('HIGH_DO', 48, 72)));
+  });
+
+  it('puts the helper arrow on the step being hummed', () => {
+    // Every step around MI, hummed as written and one octave lower.
+    for (const note of ['DO', 'RE', 'MI', 'FA', 'SO', 'LA'] as const) {
+      for (const octave of [0, -12]) {
+        const { step, right } = placeHum('MI', 48, pitchOf(note, 48) + octave);
+        assert.closeTo(step, SCALE.indexOf(note), 1e-9);
+        assert.strictEqual(right, note === 'MI');
+      }
+    }
+    // Halfway between MI and SO on the keyboard is past FA.
+    assert.closeTo(placeHum('MI', 48, 54).step, 3.5, 1e-9);
+  });
+
+  it('turns the helper arrow green exactly when the answer would be right', () => {
+    for (const note of SCALE.slice(1)) {
+      for (let pitch = 36; pitch <= 84; pitch += 0.23) {
+        const { step, right } = placeHum(note, 48, pitch);
+        assert.strictEqual(right, isCorrect(judgeHum(note, 48, pitch)));
+        if (right) assert.closeTo(step, SCALE.indexOf(note), 0.51);
+        assert.isAtLeast(step, -0.5);
+        assert.isAtMost(step, 7.5);
+      }
+    }
+    // The DO that was just played is a whole scale below high DO.
+    assert.deepStrictEqual(placeHum('HIGH_DO', 48, 48), { step: 0, right: false });
   });
 
   it('gives stars for first tries', () => {

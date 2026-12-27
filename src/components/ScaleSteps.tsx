@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
@@ -8,10 +9,16 @@ import { cn } from '@/lib/utils';
 export function ScaleSteps({
   target,
   playing,
+  right = false,
+  children,
 }: {
   target?: Note | undefined;
   /** The step that is sounding right now. */
   playing?: Note | undefined;
+  /** The student is on the asked note right now. */
+  right?: boolean;
+  /** Drawn on top, such as the arrow of the helper. */
+  children?: ReactNode;
 }) {
   return (
     <View
@@ -25,11 +32,11 @@ export function ScaleSteps({
       {SCALE.map((note, i) => {
         const isDo = note === 'DO';
         const isTarget = note === target;
-        const marked = isDo || isTarget;
+        const named = isDo || isTarget || note === playing;
         return (
           <View key={note} className="flex-1 items-center gap-1">
-            {marked && (
-              <Text className={cn('font-display text-sm', isDo ? 'text-ocean' : 'text-coral')}>
+            {named && (
+              <Text className={cn('font-display text-sm', isTarget ? 'text-coral' : 'text-ocean')}>
                 {isDo || note === 'HIGH_DO' ? 'DO' : note}
               </Text>
             )}
@@ -39,15 +46,20 @@ export function ScaleSteps({
                 isDo
                   ? 'bg-sky-deep'
                   : isTarget
-                    ? 'border-2 border-dashed border-coral bg-coral-soft'
+                    ? cn(
+                        'border-2 border-dashed border-coral bg-coral-soft',
+                        right && 'border-mint bg-mint-soft'
+                      )
                     : 'bg-ink/[0.07]',
-                playing === note && (isDo ? 'bg-ocean' : 'border-solid bg-coral')
+                playing === note &&
+                  (isDo ? 'bg-ocean' : isTarget ? 'border-solid bg-coral' : 'bg-sky-deep')
               )}
               style={{ height: 22 + i * 8 }}
             />
           </View>
         );
       })}
+      {children}
     </View>
   );
 }

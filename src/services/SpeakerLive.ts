@@ -8,6 +8,9 @@ import { SoundFailed } from './errors';
 import { RECORDINGS } from './recordings';
 import { Speaker } from './Speaker';
 
+/** Short notes fade this quickly at the end, because a sudden stop clicks. */
+const CUT_SECONDS = 0.12;
+
 const failed = (cause: unknown) => new SoundFailed({ cause });
 
 /** Works the same everywhere: the phone library copies the Web Audio API of browsers. */
@@ -52,30 +55,37 @@ export const SpeakerLive = Layer.effect(
       return buffer;
     });
 
-    const start = (audio: AudioContext, buffer: AudioBuffer, speed: number) =>
+    const start = (audio: AudioContext, buffer: AudioBuffer, speed: number, seconds: number) =>
       Effect.try({
         try: () => {
           const source = audio.createBufferSource();
           source.buffer = buffer;
           source.playbackRate.value = speed;
-          source.connect(audio.destination);
+          const volume = audio.createGain();
+          const end = audio.currentTime + seconds;
+          volume.gain.setValueAtTime(1, end - CUT_SECONDS);
+          volume.gain.linearRampToValueAtTime(0, end);
+          source.connect(volume);
+          volume.connect(audio.destination);
           source.start();
-          return source;
+          return { source, volume };
         },
         catch: failed,
       });
 
-    const play = Effect.fn('Speaker.play')(function* (pitch: number) {
+    const play = Effect.fn('Speaker.play')(function* (pitch: number, seconds?: number) {
       const audio = yield* running;
       const { recorded, speed } = recordingFor(pitch);
       const buffer = yield* load(audio, recorded);
-      yield* Effect.acquireRelease(start(audio, buffer, speed), (source) =>
+      const length = Math.min(seconds ?? Infinity, NOTE_SECONDS / speed);
+      yield* Effect.acquireRelease(start(audio, buffer, speed, length), ({ source, volume }) =>
         Effect.sync(() => {
           source.stop();
           source.disconnect();
+          volume.disconnect();
         })
       );
-      yield* Effect.sleep(`${NOTE_SECONDS / speed} seconds`);
+      yield* Effect.sleep(`${length} seconds`);
     }, Effect.scoped);
 
     return Speaker.of({ play });

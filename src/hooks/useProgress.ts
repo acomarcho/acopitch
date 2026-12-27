@@ -25,3 +25,6 @@ export const useProgress = (): Save | undefined => {
 
 export const setVoice = (voice: Save['voice']) =>
   runtime.runFork(Progress.use((progress) => progress.setVoice(voice)));
+
+export const setHelper = (helper: boolean) =>
+  runtime.runFork(Progress.use((progress) => progress.setHelper(helper)));
