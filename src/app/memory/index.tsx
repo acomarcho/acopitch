@@ -98,7 +98,7 @@ export default function PitchMemory() {
             ))}
           </View>
 
-          <WaitSettings />
+          <WaitSettings save={save} />
         </View>
       </ScrollView>
     </View>

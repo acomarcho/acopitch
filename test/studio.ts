@@ -86,9 +86,17 @@ export const setupWith = Effect.fnUntraced(function* <
       }),
     })
   );
+  const FilledStorage = Layer.effect(
+    KeyValueStore.KeyValueStore,
+    Effect.gen(function* () {
+      const kv = yield* KeyValueStore.KeyValueStore;
+      for (const [key, value] of Object.entries(options.storage ?? {})) yield* kv.set(key, value);
+      return kv;
+    }).pipe(Effect.orDie)
+  ).pipe(Layer.provide(KeyValueStore.layerMemory));
   const services = yield* Layer.build(
     Layer.mergeAll(FakeMicrophone, FakeSpeaker, Progress.layer).pipe(
-      Layer.provideMerge(KeyValueStore.layerMemory)
+      Layer.provideMerge(FilledStorage)
     )
   );
   const lesson = yield* make.pipe(Effect.provide(services));
