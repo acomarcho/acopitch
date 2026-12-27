@@ -98,6 +98,7 @@ export function Recall({
 const titleOf = (phase: RecallPhase, count: number): string => {
   switch (phase._tag) {
     case 'MicOpening':
+      return 'Let me listen';
     case 'Remember':
       return count === 1 ? 'Remember this' : 'Remember these';
     case 'Distract':

@@ -151,7 +151,6 @@ export const makeSession = <State extends SessionState, Event extends SharedEven
       waitFor,
       waitAndReplay,
       play,
-      hush,
       aside,
       playAside,
       openMic,
