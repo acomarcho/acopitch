@@ -32,3 +32,6 @@ export const setHelper = (helper: boolean) =>
 
 export const setMelodySeconds = (seconds: MelodySeconds) =>
   runtime.runFork(Progress.use((progress) => progress.setMelodySeconds(seconds)));
+
+export const setMelody = (melody: boolean) =>
+  runtime.runFork(Progress.use((progress) => progress.setMelody(melody)));

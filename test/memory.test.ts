@@ -200,6 +200,24 @@ describe('a round of pitch memory', () => {
     })
   );
 
+  it.effect('without the melody the wait is just as long, but silent', () =>
+    Effect.gen(function* () {
+      const t = yield* setup(0);
+      yield* t.progress.setMelody(false);
+      yield* t.progress.setMelodySeconds(5);
+      yield* t.send(MemoryEvent.Start({ mode: 'pick' }));
+      const left: Array<number> = [];
+      yield* t.reach('Distract');
+      for (let now = yield* t.phase; now._tag === 'Distract'; now = yield* t.phase) {
+        left.push(now.secondsLeft);
+        yield* TestClock.adjust('100 millis');
+      }
+      assert.closeTo(left.length / 10, 5, 0.2);
+      assert.deepStrictEqual([...new Set(left)], [5, 4, 3, 2, 1]);
+      assert.deepStrictEqual(t.played, [...(yield* t.round).notes]);
+    })
+  );
+
   it.effect('a wrong hum can be undone before the last one, and a miss can be tried again', () =>
     Effect.gen(function* () {
       const t = yield* setup(1);
