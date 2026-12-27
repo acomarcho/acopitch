@@ -1,10 +1,11 @@
 import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
-import { AudioContext } from 'react-native-audio-api';
+import { type AudioBuffer, AudioContext } from 'react-native-audio-api';
 
-import { NOTE_SECONDS, renderNote } from '@/core/synth';
+import { NOTE_SECONDS, type Recorded, recordingFor } from '@/core/piano';
 
 import { SoundFailed } from './errors';
+import { RECORDINGS } from './recordings';
 import { Speaker } from './Speaker';
 
 const failed = (cause: unknown) => new SoundFailed({ cause });
@@ -32,14 +33,31 @@ export const SpeakerLive = Layer.effect(
       })
     );
 
-    const start = (audio: AudioContext, pitch: number) =>
+    const loaded = new Map<Recorded, AudioBuffer>();
+
+    /** Reads a recording once. A failed one is read again the next time. */
+    const load = Effect.fnUntraced(function* (audio: AudioContext, recorded: Recorded) {
+      const known = loaded.get(recorded);
+      if (known) return known;
+      const buffer = yield* Effect.tryPromise({
+        try: () => audio.decodeAudioData(RECORDINGS[recorded]),
+        catch: failed,
+      }).pipe(
+        Effect.timeoutOrElse({
+          duration: '10 seconds',
+          orElse: () => Effect.fail(failed('The piano did not load')),
+        })
+      );
+      loaded.set(recorded, buffer);
+      return buffer;
+    });
+
+    const start = (audio: AudioContext, buffer: AudioBuffer, speed: number) =>
       Effect.try({
         try: () => {
-          const samples = renderNote(pitch, audio.sampleRate);
-          const buffer = audio.createBuffer(1, samples.length, audio.sampleRate);
-          buffer.copyToChannel(samples, 0);
           const source = audio.createBufferSource();
           source.buffer = buffer;
+          source.playbackRate.value = speed;
           source.connect(audio.destination);
           source.start();
           return source;
@@ -49,13 +67,15 @@ export const SpeakerLive = Layer.effect(
 
     const play = Effect.fn('Speaker.play')(function* (pitch: number) {
       const audio = yield* running;
-      yield* Effect.acquireRelease(start(audio, pitch), (source) =>
+      const { recorded, speed } = recordingFor(pitch);
+      const buffer = yield* load(audio, recorded);
+      yield* Effect.acquireRelease(start(audio, buffer, speed), (source) =>
         Effect.sync(() => {
           source.stop();
           source.disconnect();
         })
       );
-      yield* Effect.sleep(`${NOTE_SECONDS} seconds`);
+      yield* Effect.sleep(`${NOTE_SECONDS / speed} seconds`);
     }, Effect.scoped);
 
     return Speaker.of({ play });

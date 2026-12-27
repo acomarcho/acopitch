@@ -33,8 +33,12 @@ The APK is signed with the debug key. That is fine for trying it out, not for th
 
 ## Where things are
 
-- `src/core`: plain functions. Notes, levels, pitch reading, hold tracking and the sound itself. No Effect services, no React.
+- `src/core`: plain functions. Notes, levels, pitch reading and hold tracking. No Effect services, no React.
 - `src/services`: everything that can fail or takes time, written in [Effect](https://effect.website). `Lesson.ts` is one lesson from start to finish. The microphone, speaker and storage are services, so the tests swap in fake ones.
 - `src/components`, `src/app`: screens. They show the state of the lesson and send it events.
 
 Only two files know which device they run on: `MicrophoneLive.web.ts` and `MicrophoneLive.ts` (phones).
+
+## The piano
+
+`assets/piano` holds 13 notes, one every 3 semitones. The app plays the closest one a little faster or slower to get the notes in between. `scripts/make-piano.py` made them from the [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) by Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). They were tuned, shortened, and given an even fade, so a note never seems to sink while it rings.
