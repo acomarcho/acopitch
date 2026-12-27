@@ -19,6 +19,7 @@ SECONDS = 1.6
 FADE = 0.5
 DECAY_DB = 7  # how much a note drops per second, before the fade at the end
 MOST_BOOST_DB = 18
+LOUDEST = 0.38  # phones can crackle on anything much louder
 NOTES = ['F#2', 'A2', 'C3', 'D#3', 'F#3', 'A3', 'C4', 'D#4', 'F#4', 'A4', 'C5', 'D#5', 'F#5']
 LOWEST = 42  # MIDI number of F#2, the others follow in steps of 3
 OUT = Path(__file__).parent.parent / 'assets' / 'piano'
@@ -56,6 +57,15 @@ def on_pitch(sound, hz):
         speed = 2 ** (-np.interp(np.arange(len(sound)) / RATE, seconds, total) / 1200)
         fixed = np.interp(np.cumsum(speed) - speed[0], np.arange(len(sound)), sound)
     return fixed[:length]
+
+
+def soften_peaks(sound):
+    """Turns the volume down for the few milliseconds where the hammer is too loud."""
+    near = RATE // 100
+    loudest = np.lib.stride_tricks.sliding_window_view(np.abs(np.pad(sound, near)), 2 * near + 1).max(1)
+    gain = np.minimum(1, LOUDEST / np.maximum(loudest, 1e-9))
+    window = np.hanning(near) / np.hanning(near).sum()
+    return sound * np.convolve(np.pad(gain, near, mode='edge'), window, 'same')[near:-near]
 
 
 def even_fade(sound, hz):
@@ -96,7 +106,7 @@ def main(folder):
         left = SECONDS - np.arange(len(sound)) / RATE
         sound *= np.sin(np.pi / 2 * np.clip(left / FADE, 0, 1)) ** 2
         body = sound[int(0.1 * RATE) : int(0.6 * RATE)]
-        sound *= min(0.13 / np.sqrt((body**2).mean()), 0.9 / np.abs(sound).max())
+        sound = soften_peaks(sound * 0.12 / np.sqrt((body**2).mean()))
         command = ['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-b:a', '96k', OUT / f'{midi}.mp3']
         subprocess.run(command, input=sound.astype('<f4').tobytes(), check=True)
 
