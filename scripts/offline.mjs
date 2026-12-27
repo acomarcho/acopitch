@@ -40,12 +40,15 @@ self.addEventListener('fetch', (event) => {
 `
 );
 
+// Browsers only allow the microphone on https, and Cloudflare serves plain http too.
+const script = `if (location.origin === 'http://pitch.marcho.xyz') location.protocol = 'https:';
+navigator.serviceWorker?.register('/sw.js');`;
 const index = join(dist, 'index.html');
 const html = readFileSync(index, 'utf8');
 if (!html.includes('serviceWorker')) {
   writeFileSync(
     index,
-    html.replace('</body>', `<script>navigator.serviceWorker?.register('/sw.js');</script></body>`)
+    html.replace('</body>', `<script>${script}</script></body>`)
   );
 }
 console.log(`Offline support added for ${urls.length} files (${cache})`);
