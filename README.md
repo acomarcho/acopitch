@@ -23,6 +23,7 @@ Needs Node 24 and pnpm.
 | `pnpm web` | website with live reload |
 | `pnpm build:web` | website in `dist/`, works offline after the first visit |
 | `pnpm preview:web` | serves `dist/` on port 14330 |
+| `pnpm deploy:web` | builds the website and puts it on https://pitch.marcho.xyz (Cloudflare Workers) |
 | `pnpm android` | runs on a connected Android phone or emulator |
 | `pnpm build:android` | `dist-android/acopitch.apk`, needs `JAVA_HOME` (JDK 17) and `ANDROID_HOME` |
 | `pnpm check` | types and tests |
