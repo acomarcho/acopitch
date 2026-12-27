@@ -74,7 +74,7 @@ export default function PitchMemory() {
       </View>
       <ScrollView className="flex-1">
         <View
-          className="mx-auto w-full max-w-xl gap-8 px-5 pt-3"
+          className="mx-auto w-full max-w-xl gap-10 px-5 pt-3"
           style={{ paddingBottom: insets.bottom + 48 }}>
           <View className="flex-row items-end justify-between">
             <Heading className="text-3xl">Pitch memory</Heading>
@@ -99,21 +99,28 @@ export default function PitchMemory() {
             ))}
           </View>
 
-          <View className="gap-3">
-            <Text className="font-strong text-ink-soft">Note waiting time</Text>
-            <View role="group" aria-label="Note waiting time" className="flex-row gap-3">
-              {MELODY_SECONDS.map((seconds) => (
-                <Button
-                  key={seconds}
-                  className="flex-1"
-                  variant={seconds === melodySeconds ? 'selected' : 'plain'}
-                  aria-pressed={seconds === melodySeconds}
-                  onPress={() => setMelodySeconds(seconds)}>
-                  <Text>{seconds} seconds</Text>
-                </Button>
-              ))}
+          <View className="gap-6">
+            <View className="gap-3">
+              <Text className="font-strong text-ink-soft">Note waiting time</Text>
+              <View role="group" aria-label="Note waiting time" className="flex-row gap-3">
+                {MELODY_SECONDS.map((seconds) => (
+                  <Button
+                    key={seconds}
+                    className="flex-1"
+                    variant={seconds === melodySeconds ? 'selected' : 'plain'}
+                    aria-pressed={seconds === melodySeconds}
+                    onPress={() => setMelodySeconds(seconds)}>
+                    <Text>{seconds} seconds</Text>
+                  </Button>
+                ))}
+              </View>
             </View>
-            <Switch icon={Music} label="Waiting melody" on={melody} onChange={() => setMelody(!melody)} />
+            <Switch
+              icon={Music}
+              label="Waiting melody"
+              on={melody}
+              onChange={() => setMelody(!melody)}
+            />
           </View>
         </View>
       </ScrollView>
