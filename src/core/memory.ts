@@ -143,7 +143,9 @@ export const makeMelody = Effect.fn('makeMelody')(function* (
 const orders = (values: ReadonlyArray<number>): ReadonlyArray<ReadonlyArray<number>> =>
   values.length < 2
     ? [values]
-    : values.flatMap((value, i) => orders(values.toSpliced(i, 1)).map((rest) => [value, ...rest]));
+    : values.flatMap((value, i) =>
+        orders(values.filter((_, j) => j !== i)).map((rest) => [value, ...rest])
+      );
 
 /**
  * Pairs every asked note with one answer, in the way that gets the most right. The order of the
