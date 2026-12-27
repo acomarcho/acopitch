@@ -22,7 +22,7 @@ export function MemoryIntro({ stage, send }: { stage: Stage; send: SendMemory })
         </Heading>
         <NoteSlots slots={Array.from({ length: stage.count }, () => 'kept')} />
         <Text className="max-w-xs text-center text-ink-soft">
-          {save && (save.melody ?? true)
+          {save?.melody
             ? 'A melody will try to make you forget'
             : 'Then keep it in your head for a bit'}
         </Text>

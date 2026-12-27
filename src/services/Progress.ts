@@ -16,14 +16,13 @@ export const Save = Schema.Struct({
   helper: Schema.optionalKey(Schema.Boolean),
   /** How long pitch memory waits, usually with a melody. Missing until it is changed. */
   melodySeconds: Schema.optionalKey(Schema.Literals(MELODY_SECONDS)),
-  /** Whether that melody plays at all. Without it the wait is silent. Missing in older saves, where it is on. */
+  /** Whether that melody plays at all. Without it the wait is silent. Missing until it is changed, and then off. */
   melody: Schema.optionalKey(Schema.Boolean),
 });
 export type Save = typeof Save.Type;
 
 const KEY = 'progress-v1';
-/** New students start with a silent wait, which is easier. */
-const FRESH: Save = { stars: {}, voice: 'low', melody: false };
+const FRESH: Save = { stars: {}, voice: 'low' };
 
 export class Progress extends Context.Service<
   Progress,

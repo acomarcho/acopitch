@@ -10,7 +10,7 @@ import type { Save } from '@/services/Progress';
 
 /** How long the wait between the notes and the answer is, and whether a melody plays in it. */
 export function WaitSettings({ save }: { save: Save }) {
-  const { melodySeconds = MELODY_SECONDS[0], melody = true } = save;
+  const { melodySeconds = MELODY_SECONDS[0], melody = false } = save;
   return (
     <View className="gap-6">
       <View className="gap-3">

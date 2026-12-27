@@ -229,12 +229,17 @@ describe('a round of pitch memory', () => {
     })
   );
 
-  it.effect('students from before the switch keep their melody', () =>
+  it.effect('the melody only plays for students who turned it on', () =>
     Effect.gen(function* () {
-      const t = yield* setup(0, { storage: { 'progress-v1': '{"stars":{},"voice":"low"}' } });
-      yield* t.send(MemoryEvent.Start({ mode: 'pick' }));
-      yield* t.reach('Picking');
-      assert.isAbove(t.played.length, (yield* t.round).notes.length);
+      for (const [saved, plays] of [
+        ['{"stars":{},"voice":"low"}', false],
+        ['{"stars":{},"voice":"low","melody":true}', true],
+      ] as const) {
+        const t = yield* setup(0, { storage: { 'progress-v1': saved } });
+        yield* t.send(MemoryEvent.Start({ mode: 'pick' }));
+        yield* t.reach('Picking');
+        assert.strictEqual(t.played.length > (yield* t.round).notes.length, plays);
+      }
     })
   );
 

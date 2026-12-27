@@ -79,7 +79,7 @@ export const makeMemoryLesson = Effect.fn('makeMemoryLesson')(function* (stage: 
 
   const distract = Effect.fnUntraced(function* (
     round: Round,
-    { melody = true, melodySeconds: total = MELODY_SECONDS[0] }: Save
+    { melody = false, melodySeconds: total = MELODY_SECONDS[0] }: Save
   ) {
     let passed = 0;
     /** Moves the ring on, then waits for this part to end. */
