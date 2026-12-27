@@ -32,6 +32,10 @@ Needs Node 24 and pnpm.
 
 Browsers only allow the microphone on https pages and on localhost. A web host has to send every address to `index.html`.
 
+### New APK for the website
+
+On Android, the front page shows a banner that downloads `acopitch.apk` from the newest GitHub release. To put a new one there, raise the version in `app.json`, build it, then run `gh release create v0.2.0 dist-android/acopitch.apk`. Keep the file name, because the link depends on it.
+
 The APK is signed with the debug key. That is fine for trying it out, not for the Play Store.
 
 ## Where things are
@@ -40,7 +44,7 @@ The APK is signed with the debug key. That is fine for trying it out, not for th
 - `src/services`: everything that can fail or takes time, written in [Effect](https://effect.website). `Lesson.ts` is one lesson from start to finish. The microphone, speaker and storage are services, so the tests swap in fake ones.
 - `src/components`, `src/app`: screens. They show the state of the lesson and send it events.
 
-Only two files know which device they run on: `MicrophoneLive.web.ts` and `MicrophoneLive.ts` (phones).
+The microphone is the only service with two versions: `MicrophoneLive.web.ts` and `MicrophoneLive.ts` (phones).
 
 ## The piano
 
