@@ -184,6 +184,8 @@ export const makeLesson = Effect.fn('makeLesson')(function* (level: Level) {
     let correct = 0;
     for (const [index, question] of questions.entries()) {
       yield* patch({ index });
+      const last = questions[index - 1];
+      if (last) yield* session.cleanUp([last.key, pitchOf(last.note, last.key)]);
       if (yield* ask(question)) correct++;
     }
     const stars = starsFor(correct, questions.length);

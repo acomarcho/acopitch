@@ -120,5 +120,6 @@ export const setupWith = Effect.fnUntraced(function* <
     mic,
     micError,
     unplug,
+    breakSound: Ref.set(soundBreaks, 1),
   };
 });

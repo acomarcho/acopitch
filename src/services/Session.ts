@@ -7,10 +7,16 @@ import * as RcRef from 'effect/RcRef';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 
 import type { Stars } from '@/core/levels';
+import { makeMelody } from '@/core/memory';
 
 import type { MicError, MicFailed, SoundFailed } from './errors';
 import { Microphone } from './Microphone';
 import { Speaker } from './Speaker';
+
+/** Long enough to forget the last notes, short enough to not get in the way. */
+const CLEAN_UP_SECONDS = 5;
+/** Quiet time after that tune, so it does not stick either. */
+const CLEAN_SECONDS = 1;
 
 export type Mode = 'hum' | 'pick';
 
@@ -22,6 +28,8 @@ export type SharedPhase = Data.TaggedEnum<{
   MicOpening: {};
   MicTrouble: { readonly error: MicError };
   SoundTrouble: { readonly error: SoundFailed };
+  /** Between two rounds, a tune plays to forget the last notes. */
+  CleaningUp: { readonly progress: number };
   Finished: { readonly correct: number; readonly total: number; readonly stars: Stars };
 }>;
 const SharedPhase = Data.taggedEnum<SharedPhase>();
@@ -127,6 +135,22 @@ export const makeSession = <State extends SessionState, Event extends SharedEven
       )
     );
 
+    /** Plays a tune without the notes of the last round, where it can, so they don't linger. */
+    const cleanUp = Effect.fnUntraced(
+      function* (lastNotes: ReadonlyArray<number>) {
+        let passed = 0;
+        for (const { pitch, seconds } of yield* makeMelody(lastNotes, CLEAN_UP_SECONDS)) {
+          yield* show(SharedPhase.CleaningUp({ progress: passed / CLEAN_UP_SECONDS }));
+          yield* speaker.play(pitch, seconds);
+          passed += seconds;
+        }
+        yield* show(SharedPhase.CleaningUp({ progress: 1 }));
+        yield* Effect.sleep(`${CLEAN_SECONDS} seconds`);
+      },
+      // The next question reports broken sound, so this only moves on to it.
+      Effect.catchTag('SoundFailed', (error) => Effect.logWarning(error))
+    );
+
     /** Shows what broke. Gives back the student's choice: another try, or another mode. */
     const orTrouble = <A, R>(attempt: Effect.Effect<A, MicError | MicFailed | SoundFailed, R>) =>
       attempt.pipe(
@@ -154,6 +178,7 @@ export const makeSession = <State extends SessionState, Event extends SharedEven
       aside,
       playAside,
       openMic,
+      cleanUp,
       orTrouble,
     };
   });

@@ -140,8 +140,10 @@ describe('a round of pitch memory', () => {
     Effect.gen(function* () {
       const t = yield* setup(2);
       for (let i = 0; i < 5; i++) {
-        const before = t.played.length;
         yield* t.send(i === 0 ? MemoryEvent.Start({ mode: 'hum' }) : MemoryEvent.Next());
+        yield* t.reach('Remember');
+        // The first note is already playing.
+        const before = t.played.length - 1;
         yield* t.reach('Distract');
         const { notes } = yield* t.round;
         assert.deepStrictEqual(t.played.slice(before, before + 3), [...notes]);
@@ -286,6 +288,37 @@ describe('a round of pitch memory', () => {
       assert.isTrue((yield* t.reach('Result')).takes.every(isCorrect));
       assert.strictEqual(t.mic().opens, 0);
     })
+  );
+
+  it.effect(
+    'a tune without the last note cleans the ears before the next round, not before a retry',
+    () =>
+      Effect.gen(function* () {
+        const t = yield* setup(0);
+        yield* t.send(MemoryEvent.Start({ mode: 'pick' }));
+        yield* t.reach('Picking');
+        const { notes, options } = yield* t.round;
+        yield* t.send(MemoryEvent.Pick({ pitch: options.find((o) => !notes.includes(o))! }));
+        yield* t.send(MemoryEvent.Submit());
+        yield* t.reach('Result');
+        yield* t.send(MemoryEvent.TryAgain());
+        assert.strictEqual((yield* t.phase)._tag, 'Remember');
+        yield* t.reach('Picking');
+        yield* t.send(MemoryEvent.Pick({ pitch: notes[0]! }));
+        yield* t.send(MemoryEvent.Submit());
+        yield* t.reach('Result');
+
+        const before = t.played.length;
+        yield* t.send(MemoryEvent.Next());
+        let ticks = 0;
+        for (; (yield* t.phase)._tag === 'CleaningUp'; ticks++)
+          yield* TestClock.adjust('100 millis');
+        assert.closeTo(ticks / 10, 6, 0.2);
+        assert.strictEqual((yield* t.phase)._tag, 'Remember');
+        const tune = t.played.slice(before, -1);
+        assert.isAtLeast(tune.length, 6);
+        assert.notInclude(tune.map(pitchClass), pitchClass(notes[0]!));
+      })
   );
 
   it.effect('changing to picking while answering does not play the notes again', () =>

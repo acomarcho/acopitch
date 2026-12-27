@@ -52,6 +52,46 @@ describe('a lesson', () => {
     })
   );
 
+  it.effect(
+    'cleans the ears between questions, without DO or the last note, and never listens',
+    () =>
+      Effect.gen(function* () {
+        const t = yield* setup();
+        yield* t.send(start);
+        yield* t.reach('Humming');
+        const { key } = yield* t.question;
+        const target = yield* t.target;
+        yield* t.sing(target);
+        yield* t.reach('Result');
+        const before = t.played.length;
+        // The student keeps humming the old note through the whole tune.
+        yield* t.send(next);
+        assert.strictEqual((yield* t.phase)._tag, 'CleaningUp');
+        yield* t.reach('Cue');
+        const tune = t.played.slice(before, -1);
+        assert.isAtLeast(tune.length, 6);
+        for (const old of [key, target]) {
+          assert.isFalse(tune.some((pitch) => (pitch - old) % 12 === 0));
+        }
+        assert.strictEqual(t.played.at(-1), (yield* t.question).key);
+        assert.isBelow((yield* t.reach('Humming')).progress, 0.1);
+      })
+  );
+
+  it.effect('goes straight to the question when the clean-up tune cannot play', () =>
+    Effect.gen(function* () {
+      const t = yield* setup();
+      yield* t.send(start);
+      yield* t.reach('Humming');
+      yield* t.sing(yield* t.target);
+      yield* t.reach('Result');
+      yield* TestClock.adjust('2 seconds');
+      yield* t.breakSound;
+      yield* t.send(next);
+      assert.strictEqual((yield* t.phase)._tag, 'Cue');
+    })
+  );
+
   it.effect('a wrong hum asks for the direction first, then allows another try', () =>
     Effect.gen(function* () {
       const t = yield* setup();

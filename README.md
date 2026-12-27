@@ -10,6 +10,8 @@ A small Duolingo-style game that trains your ear by humming. Works on the web an
 
 A round counts when every note is right on the first try.
 
+Between two rounds, in both trainers, a 5 second tune cleans the last notes out of your ears. It leaves those notes out where it can.
+
 ## Relative pitch
 
 It plays DO in a random key, and you hum the RE, MI, FA, SO, LA, SI or high DO.

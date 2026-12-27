@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CleaningUp } from '@/components/CleaningUp';
 import { Comparing } from '@/components/lesson/Comparing';
 import { Finished } from '@/components/lesson/Finished';
 import { HelperToggle } from '@/components/lesson/HelperToggle';
@@ -82,6 +83,8 @@ function Step({
       return <Comparing {...props} take={phase.take} />;
     case 'Result':
       return <Result {...props} take={phase.take} guess={phase.guess} />;
+    case 'CleaningUp':
+      return <CleaningUp progress={phase.progress} />;
     case 'MicTrouble':
     case 'SoundTrouble':
       return <Trouble error={phase.error} send={send} />;
