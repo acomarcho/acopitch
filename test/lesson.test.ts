@@ -14,7 +14,7 @@ import { KeyValueStore } from 'effect/persistence';
 import { TestClock } from 'effect/testing';
 
 import { LEVELS } from '@/core/levels';
-import { pitchOf } from '@/core/music';
+import { pitchOf, SCALE } from '@/core/music';
 import type { Frame } from '@/core/pitch';
 import { MicBlocked, type MicError, MicFailed, SoundFailed } from '@/services/errors';
 import { LessonEvent, makeLesson, type Phase } from '@/services/Lesson';
@@ -262,6 +262,73 @@ describe('a lesson', () => {
     })
   );
 
+  it.effect('shows the live pitch, also before the note is steady', () =>
+    Effect.gen(function* () {
+      const t = yield* setup();
+      yield* t.send(start);
+      assert.isTrue(Option.isNone((yield* t.reach('Humming')).pitch));
+      for (const off of [-3, 2]) {
+        yield* t.sing((yield* t.target) + off);
+        yield* TestClock.adjust('400 millis');
+        const { pitch } = yield* t.reach('Humming');
+        assert.closeTo(Option.getOrThrow(pitch), (yield* t.target) + off, 0.4);
+      }
+      yield* t.sing(undefined);
+      yield* TestClock.adjust('400 millis');
+      assert.isTrue(Option.isNone((yield* t.reach('Humming')).pitch));
+    })
+  );
+
+  it.effect('plays the scale without listening to it, then DO, then listens', () =>
+    Effect.gen(function* () {
+      const t = yield* setup();
+      yield* t.send(start);
+      yield* t.reach('Humming');
+      const { key } = yield* t.question;
+      const before = t.played.length;
+      // Whatever the microphone hears during the scale must not count.
+      yield* t.sing(key);
+      yield* t.send(LessonEvent.PlayScale());
+      const lit: Array<string> = [];
+      for (let i = 0; i < SCALE.length; i++) {
+        const now = yield* SubscriptionRef.get(t.lesson.state);
+        assert.strictEqual(now.phase._tag, 'Cue');
+        lit.push(Option.getOrThrow(now.scaleNote));
+        yield* TestClock.adjust('1 second');
+      }
+      assert.deepStrictEqual(lit, [...SCALE]);
+      yield* t.sing(undefined);
+      yield* t.reach('Humming');
+      assert.deepStrictEqual(t.played.slice(before), [...SCALE.map((n) => pitchOf(n, key)), key]);
+      assert.isTrue(Option.isNone((yield* SubscriptionRef.get(t.lesson.state)).scaleNote));
+      yield* t.sing(yield* t.target);
+      yield* t.reach('Result');
+    })
+  );
+
+  it.effect('the scale can be cut short, and keeps the picked sound', () =>
+    Effect.gen(function* () {
+      const t = yield* setup();
+      yield* t.send(start);
+      yield* t.reach('Humming');
+      yield* t.send(LessonEvent.PlayScale());
+      yield* TestClock.adjust('2 seconds');
+      yield* t.send(LessonEvent.ChangeMode({ mode: 'pick' }));
+      assert.isTrue(Option.isNone((yield* SubscriptionRef.get(t.lesson.state)).scaleNote));
+      yield* t.reach('Picking');
+      const pitch = yield* t.target;
+      yield* t.send(LessonEvent.Pick({ pitch }));
+      yield* t.send(LessonEvent.PlayScale());
+      yield* TestClock.adjust('1 second');
+      const now = yield* SubscriptionRef.get(t.lesson.state);
+      assert.deepStrictEqual(now.scaleNote, Option.some('RE' as const));
+      assert.deepStrictEqual((yield* t.reach('Picking')).picked, Option.some(pitch));
+      yield* t.send(LessonEvent.Submit());
+      yield* t.reach('Result');
+      assert.isTrue(Option.isNone((yield* SubscriptionRef.get(t.lesson.state)).scaleNote));
+    })
+  );
+
   it.effect('replaying DO starts the hold over', () =>
     Effect.gen(function* () {
       const t = yield* setup();
@@ -307,6 +374,19 @@ describe('saved progress', () => {
       const save = yield* load('{"stars":{"mi":3},"voice":"high"}');
       assert.deepStrictEqual(save, { stars: { mi: 3 }, voice: 'high' });
     })
+  );
+
+  it.effect('remembers the helper, and opens saves from before it existed', () =>
+    Effect.gen(function* () {
+      yield* KeyValueStore.KeyValueStore.use((kv) =>
+        kv.set('progress-v1', '{"stars":{"mi":2},"voice":"high"}')
+      );
+      const first = yield* Effect.provide(Progress, Progress.layer);
+      yield* first.setHelper(true);
+      const second = yield* Effect.provide(Progress, Progress.layer);
+      const save = yield* SubscriptionRef.get(second.save);
+      assert.deepStrictEqual(save, { stars: { mi: 2 }, voice: 'high', helper: true });
+    }).pipe(Effect.provide(KeyValueStore.layerMemory))
   );
 
   it.effect('starts fresh when the save is broken', () =>

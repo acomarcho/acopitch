@@ -11,6 +11,8 @@ A small Duolingo-style game that teaches relative pitch. It plays DO in a random
 
 The voice picked on the front page keeps every note in range: G2 to G4 for male, F3 to E5 for female. The limits are in `VOICES` in `src/core/music.ts`.
 
+The light bulb turns the helper on: an arrow shows where the hum is on the scale right now, and a button plays the whole scale of the key.
+
 "I can't talk now" swaps humming for picking one of a few sounds.
 
 ## Run it

@@ -11,6 +11,8 @@ import type { Level, Stars } from '@/core/levels';
 export const Save = Schema.Struct({
   stars: Schema.Record(Schema.String, Schema.Literals([0, 1, 2, 3])),
   voice: Schema.Literals(['low', 'high']),
+  /** Shows the live pitch and offers the whole scale during lessons. Missing in older saves. */
+  helper: Schema.optionalKey(Schema.Boolean),
 });
 export type Save = typeof Save.Type;
 
@@ -24,6 +26,7 @@ export class Progress extends Context.Service<
     /** Keeps the best result of a level. */
     finish(level: Level, stars: Stars): Effect.Effect<void>;
     setVoice(voice: Save['voice']): Effect.Effect<void>;
+    setHelper(helper: boolean): Effect.Effect<void>;
   }
 >()('acopitch/Progress') {
   static readonly layer = Layer.effect(
@@ -60,6 +63,7 @@ export class Progress extends Context.Service<
           }))
         ),
         setVoice: Effect.fn('Progress.setVoice')((voice) => change((s) => ({ ...s, voice }))),
+        setHelper: Effect.fn('Progress.setHelper')((helper) => change((s) => ({ ...s, helper }))),
       });
     })
   );

@@ -67,6 +67,20 @@ export const judgeHum = (note: Note, key: number, pitch: number): Take => {
   return { pitch, target, offset: pitch - target };
 };
 
+/**
+ * Where a hum sits on the scale, counted in steps: 0 is DO, 2 is MI, 7 is high DO. It uses the
+ * octave the answer is judged in, so it lands on the asked note exactly when the hum is right.
+ */
+export const placeHum = (note: Note, key: number, pitch: number): { step: number; right: boolean } => {
+  const take = judgeHum(note, key, pitch);
+  const semitones = NOTES[note].semitones + take.offset;
+  const steps = SCALE.map((n) => NOTES[n].semitones);
+  const last = steps.length - 1;
+  const below = Math.max(0, Math.min(last - 1, steps.findLastIndex((s) => s <= semitones)));
+  const step = below + (semitones - steps[below]!) / (steps[below + 1]! - steps[below]!);
+  return { step: Math.max(-0.5, Math.min(last + 0.5, step)), right: isCorrect(take) };
+};
+
 export const judgePick = (note: Note, key: number, pitch: number): Take => {
   const target = pitchOf(note, key);
   return { pitch, target, offset: pitch - target };
