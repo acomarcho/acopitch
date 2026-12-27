@@ -4,7 +4,7 @@ import type { Reading } from './pitch';
 /** How long one steady note must last to count as an answer. */
 export const HOLD_SECONDS = 3;
 /** A breath or a dropped reading this short does not end the hold. */
-const GAP_SECONDS = 0.3;
+const GAP_SECONDS = 0.5;
 /** How far a voice may wobble around its own note, in semitones. */
 const WOBBLE = 0.8;
 /** The live pitch is the middle of this many seconds, so it does not jump around. */

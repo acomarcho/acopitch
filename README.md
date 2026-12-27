@@ -6,7 +6,7 @@ A small Duolingo-style game that trains your ear by humming. Works on the web an
 
 1. One, two or three notes play, depending on the stage. Each one rings for 4 seconds, and 2 quiet seconds follow.
 2. A playful melody gets in the way for 10 seconds, or 5 if you change the waiting time on the stage page. The melody can be turned off there, which leaves silence.
-3. You hum the notes back, in any order and any octave, with a breath in between. Within half a semitone is right.
+3. You hum the notes back, in any order and any octave, with a breath in between. Within three quarters of a semitone is right.
 
 A round counts when every note is right on the first try.
 
@@ -16,7 +16,7 @@ It plays DO in a random key, and you hum the RE, MI, FA, SO, LA, SI or high DO.
 
 1. DO plays, and you are asked for a note.
 2. You hum it and hold it steady for 3 seconds. Any octave counts, except for high DO.
-3. Within half a semitone is right.
+3. Within three quarters of a semitone is right.
 4. If it is off, you hear your note and the right one, and guess whether yours was higher or lower. Then you see how far off it was.
 
 The voice picked on the front page keeps every note in range: G2 to G4 for male, F3 to E5 for female. The limits are in `VOICES` in `src/core/music.ts`.
