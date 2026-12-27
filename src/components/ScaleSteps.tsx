@@ -8,11 +8,14 @@ import { cn } from '@/lib/utils';
 /** The scale as a staircase, so the student sees how far the asked note is above DO. */
 export function ScaleSteps({
   target,
+  learned = [],
   playing,
   right = false,
   children,
 }: {
   target?: Note | undefined;
+  /** Notes the student already knows. They light up like DO. */
+  learned?: ReadonlyArray<Note>;
   /** The step that is sounding right now. */
   playing?: Note | undefined;
   /** The student is on the asked note right now. */
@@ -26,13 +29,17 @@ export function ScaleSteps({
       aria-label={
         target
           ? `The scale. ${NOTES[target].name} is step ${SCALE.indexOf(target) + 1} of 8.`
-          : 'The scale'
+          : [
+              'The scale',
+              ...SCALE.filter((n) => learned.includes(n)).map((n) => NOTES[n].name),
+            ].join(', ')
       }
       className="h-28 w-full max-w-sm flex-row items-end gap-1.5">
       {SCALE.map((note, i) => {
         const isDo = note === 'DO';
         const isTarget = note === target;
-        const named = isDo || isTarget || note === playing;
+        const known = isDo || learned.includes(note);
+        const named = known || isTarget || note === playing;
         return (
           <View key={note} className="flex-1 items-center gap-1">
             {named && (
@@ -43,7 +50,7 @@ export function ScaleSteps({
             <View
               className={cn(
                 'w-full rounded-xl web:transition-colors',
-                isDo
+                known
                   ? 'bg-sky-deep'
                   : isTarget
                     ? cn(
@@ -52,7 +59,7 @@ export function ScaleSteps({
                       )
                     : 'bg-ink/[0.07]',
                 playing === note &&
-                  (isDo ? 'bg-ocean' : isTarget ? 'border-solid bg-coral' : 'bg-sky-deep')
+                  (known ? 'bg-ocean' : isTarget ? 'border-solid bg-coral' : 'bg-sky-deep')
               )}
               style={{ height: 22 + i * 8 }}
             />

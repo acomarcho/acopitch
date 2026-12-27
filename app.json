@@ -2,7 +2,7 @@
   "expo": {
     "name": "acopitch",
     "slug": "acopitch",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "acopitch",
@@ -11,7 +11,7 @@
     "ios": { "bundleIdentifier": "com.acomarcho.acopitch", "supportsTablet": true },
     "android": {
       "package": "com.acomarcho.acopitch",
-      "versionCode": 8,
+      "versionCode": 9,
       "permissions": ["android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"],
       "adaptiveIcon": { "backgroundColor": "#BFE6F7", "foregroundImage": "./assets/icon-foreground.png" }
     },
