@@ -24,7 +24,7 @@ export function Comparing({ state, question, send, take }: StepProps & { take: T
             Was yours higher or lower than {name}?
           </StepHeading>
         </View>
-        <CompareSounds state={state} question={question} send={send} take={take} />
+        <CompareSounds name={name} take={take} playing={state.playing} send={send} />
       </View>
       <View className="flex-row gap-3">
         <Button className="flex-1" onPress={() => send(LessonEvent.Guess({ direction: 'lower' }))}>

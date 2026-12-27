@@ -13,7 +13,7 @@ import { Trouble } from '@/components/lesson/Trouble';
 import { TopBar } from '@/components/TopBar';
 import { type Level, LEVELS } from '@/core/levels';
 import { type Send, useLesson } from '@/hooks/useLesson';
-import type { LessonState } from '@/services/Lesson';
+import { type LessonState, makeLesson } from '@/services/Lesson';
 
 export default function LessonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -25,7 +25,7 @@ export default function LessonScreen() {
 
 function Lesson({ level, onRestart }: { level: Level; onRestart: () => void }) {
   const insets = useSafeAreaInsets();
-  const { state, send } = useLesson(level);
+  const { state, send } = useLesson(makeLesson, level);
 
   return (
     <View className="flex-1 bg-cream" style={{ paddingTop: insets.top }}>
