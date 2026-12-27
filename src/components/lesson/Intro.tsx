@@ -34,7 +34,11 @@ export function Intro({ level, state, send }: { level: Level; state: LessonState
             'Checkpoint'
           )}
         </Heading>
-        <ScaleSteps target={note} playing={SCALE.find((n) => pitchOf(n, key) === playing)} />
+        <ScaleSteps
+          target={note}
+          learned={note ? [] : level.notes}
+          playing={SCALE.find((n) => pitchOf(n, key) === playing)}
+        />
         {note ? (
           <Button
             variant="plain"
