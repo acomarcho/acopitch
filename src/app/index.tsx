@@ -4,6 +4,7 @@ import { AudioLines, Layers, MoveVertical, Music, TrendingUp } from '@/component
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppBanner } from '@/components/AppBanner';
 import { Seal } from '@/components/Seal';
 import { VoicePicker } from '@/components/VoicePicker';
 import { Icon } from '@/components/ui/icon';
@@ -35,6 +36,7 @@ export default function Home() {
 
   return (
     <ScrollView className="flex-1 bg-cream" contentContainerClassName="grow">
+      <AppBanner />
       <View className="h-[330px] items-center bg-sky" style={{ paddingTop: insets.top + 44 }}>
         <View className="absolute inset-0 mx-auto w-full max-w-3xl" aria-hidden>
           {FLOATING.map(({ note, className }) => (
