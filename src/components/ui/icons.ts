@@ -14,6 +14,7 @@ export { default as Lock } from 'lucide-react-native/icons/lock';
 export { default as Mic } from 'lucide-react-native/icons/mic';
 export { default as MoveVertical } from 'lucide-react-native/icons/move-vertical';
 export { default as Music } from 'lucide-react-native/icons/music';
+export { default as SlidersHorizontal } from 'lucide-react-native/icons/sliders-horizontal';
 export { default as Star } from 'lucide-react-native/icons/star';
 export { default as TrendingUp } from 'lucide-react-native/icons/trending-up';
 export { default as Undo } from 'lucide-react-native/icons/undo-2';

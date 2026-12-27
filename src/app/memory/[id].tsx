@@ -8,6 +8,7 @@ import { Trouble } from '@/components/lesson/Trouble';
 import { MemoryIntro } from '@/components/memory/MemoryIntro';
 import { MemoryResult } from '@/components/memory/MemoryResult';
 import { Recall } from '@/components/memory/Recall';
+import { RoundSettings } from '@/components/memory/RoundSettings';
 import { TopBar } from '@/components/TopBar';
 import { type Stage, STAGES } from '@/core/memory';
 import { type SendMemory, useLesson } from '@/hooks/useLesson';
@@ -28,7 +29,9 @@ function Memory({ stage, onRestart }: { stage: Stage; onRestart: () => void }) {
   return (
     <View className="flex-1 bg-cream" style={{ paddingTop: insets.top }}>
       <View className="mx-auto w-full max-w-xl px-5">
-        <TopBar back="/memory" leave progress={progressOf(state)} label="Stage progress" />
+        <TopBar back="/memory" leave progress={progressOf(state)} label="Stage progress">
+          <RoundSettings playing={isPlaying(state)} />
+        </TopBar>
       </View>
       <ScrollView className="flex-1" contentContainerClassName="grow">
         <View
@@ -40,6 +43,9 @@ function Memory({ stage, onRestart }: { stage: Stage; onRestart: () => void }) {
     </View>
   );
 }
+
+const isPlaying = (state: MemoryState | undefined): boolean =>
+  state !== undefined && state.phase._tag !== 'Intro' && state.phase._tag !== 'Finished';
 
 const progressOf = (state: MemoryState | undefined): number => {
   if (!state || state.phase._tag === 'Intro') return 0;

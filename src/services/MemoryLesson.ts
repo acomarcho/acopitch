@@ -19,7 +19,7 @@ import { isCorrect, type Take } from '@/core/music';
 import { readPitch } from '@/core/pitch';
 
 import { MicFailed, type SoundFailed } from './errors';
-import { Progress } from './Progress';
+import { Progress, type Save } from './Progress';
 import { makeSession, type SessionState, type SharedEvent, type SharedPhase } from './Session';
 
 /** Long enough to take a note in. */
@@ -77,10 +77,10 @@ export const makeMemoryLesson = Effect.fn('makeMemoryLesson')(function* (stage: 
   });
   const { state, events, patch, show, waitFor, waitAndReplay, play, playAside } = session;
 
-  const distract = Effect.fnUntraced(function* (round: Round) {
-    const { melody = true, melodySeconds: total = MELODY_SECONDS[0] } = yield* SubscriptionRef.get(
-      progress.save
-    );
+  const distract = Effect.fnUntraced(function* (
+    round: Round,
+    { melody = true, melodySeconds: total = MELODY_SECONDS[0] }: Save
+  ) {
     let passed = 0;
     /** Moves the ring on, then waits for this part to end. */
     const wait = Effect.fnUntraced(function* (
@@ -106,6 +106,8 @@ export const makeMemoryLesson = Effect.fn('makeMemoryLesson')(function* (stage: 
 
   const hear = Effect.fnUntraced(function* (round: Round) {
     const { mode } = yield* SubscriptionRef.get(state);
+    // Read before the notes, so changing a setting never touches a round that already started.
+    const settings = yield* SubscriptionRef.get(progress.save);
     // Opened before the notes, so a permission popup does not come between them and the answer.
     if (mode === 'hum') yield* session.openMic;
     for (const [at, note] of round.notes.entries()) {
@@ -114,7 +116,7 @@ export const makeMemoryLesson = Effect.fn('makeMemoryLesson')(function* (stage: 
     }
     yield* show(MemoryPhase.Remember({ at: round.notes.length }));
     yield* Effect.sleep(`${PAUSE_SECONDS} seconds`);
-    yield* distract(round);
+    yield* distract(round, settings);
   }, Effect.scoped);
 
   /** Listens until every note has a hum. `before` holds the ones that are already saved. */

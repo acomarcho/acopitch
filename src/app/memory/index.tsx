@@ -3,17 +3,16 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NoteSlots } from '@/components/memory/NoteSlots';
+import { WaitSettings } from '@/components/memory/WaitSettings';
 import { SealBubble } from '@/components/Seal';
 import { StarRow } from '@/components/StarRow';
 import { TopBar } from '@/components/TopBar';
-import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { Lock, Music } from '@/components/ui/icons';
-import { Switch } from '@/components/ui/switch';
+import { Lock } from '@/components/ui/icons';
 import { Heading, Text } from '@/components/ui/text';
 import { currentLevel, isUnlocked, passedCount, type Stars } from '@/core/levels';
-import { MELODY_SECONDS, type Stage, STAGES } from '@/core/memory';
-import { setMelody, setMelodySeconds, useProgress } from '@/hooks/useProgress';
+import { type Stage, STAGES } from '@/core/memory';
+import { useProgress } from '@/hooks/useProgress';
 import { cn } from '@/lib/utils';
 
 function StageCard({
@@ -65,7 +64,7 @@ export default function PitchMemory() {
   const save = useProgress();
   if (!save) return <View className="flex-1 bg-cream" />;
 
-  const { stars, melodySeconds = MELODY_SECONDS[0], melody = true } = save;
+  const { stars } = save;
   const passed = passedCount(STAGES, stars);
   return (
     <View className="flex-1 bg-cream" style={{ paddingTop: insets.top }}>
@@ -99,29 +98,7 @@ export default function PitchMemory() {
             ))}
           </View>
 
-          <View className="gap-6">
-            <View className="gap-3">
-              <Text className="font-strong text-ink-soft">Note waiting time</Text>
-              <View role="group" aria-label="Note waiting time" className="flex-row gap-3">
-                {MELODY_SECONDS.map((seconds) => (
-                  <Button
-                    key={seconds}
-                    className="flex-1"
-                    variant={seconds === melodySeconds ? 'selected' : 'plain'}
-                    aria-pressed={seconds === melodySeconds}
-                    onPress={() => setMelodySeconds(seconds)}>
-                    <Text>{seconds} seconds</Text>
-                  </Button>
-                ))}
-              </View>
-            </View>
-            <Switch
-              icon={Music}
-              label="Waiting melody"
-              on={melody}
-              onChange={() => setMelody(!melody)}
-            />
-          </View>
+          <WaitSettings />
         </View>
       </ScrollView>
     </View>
