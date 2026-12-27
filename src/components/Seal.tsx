@@ -7,9 +7,9 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Ellipse, G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
-export type SealMood = 'smile' | 'listen' | 'sing' | 'think' | 'sleep';
+export type SealMood = 'smile' | 'listen' | 'sing' | 'think' | 'sleep' | 'wash';
 
 /** Something small to tell two seals apart. */
 export type SealOutfit = 'bow' | 'bow-tie';
@@ -24,7 +24,7 @@ const DARK = '#3B2340';
 const HEADBAND = 'M42 118C42 60 84 28 140 28s98 32 98 90';
 
 const Eyes = ({ mood }: { mood: SealMood }) => {
-  if (mood === 'listen') {
+  if (mood === 'listen' || mood === 'wash') {
     return (
       <Path
         fill="none"
@@ -69,6 +69,43 @@ const Mouth = ({ mood }: { mood: SealMood }) => {
   }
   return <Path fill="none" {...OUTLINE} stroke={DARK} d="M128 139c1 7 10 7 12 0 2 7 11 7 12 0" />;
 };
+
+/** Soap suds on the head, back to front, and a few loose bubbles. */
+const SUDS = [
+  { cx: 92, cy: 52, r: 21 },
+  { cx: 188, cy: 52, r: 21 },
+  { cx: 118, cy: 36, r: 25 },
+  { cx: 164, cy: 36, r: 25 },
+  { cx: 140, cy: 46, r: 27 },
+];
+const BUBBLES = [
+  { cx: 38, cy: 58, r: 11 },
+  { cx: 58, cy: 24, r: 7 },
+  { cx: 240, cy: 40, r: 13 },
+  { cx: 216, cy: 14, r: 6 },
+];
+
+const Foam = () => (
+  <>
+    {SUDS.map((spot) => (
+      <Circle key={spot.cx} {...OUTLINE} {...spot} fill="#EAF7FD" />
+    ))}
+    {/* Covers the outlines inside, so the suds become one soft cloud. */}
+    {SUDS.map((spot) => (
+      <Circle key={spot.cx} {...spot} r={spot.r - 2} fill="#EAF7FD" />
+    ))}
+    {BUBBLES.map((spot) => (
+      <Circle
+        key={spot.cx}
+        {...spot}
+        fill="#fff"
+        fillOpacity={0.55}
+        stroke="#fff"
+        strokeWidth={3}
+      />
+    ))}
+  </>
+);
 
 const RIBBON = 'M0 0C-14-20-40-24-42-12v24c2 12 28 8 42-12C14-20 40-24 42-12v24C40 24 14 20 0 0Z';
 
@@ -144,6 +181,7 @@ export function Seal({
         </G>
         <Ellipse cx={140} cy={128} rx={7.5} ry={5} fill={DARK} />
         <Mouth mood={mood} />
+        {mood === 'wash' && <Foam />}
         {outfit && <Outfit outfit={outfit} />}
         {mood === 'smile' && !outfit && (
           <Path fill="#fff" {...OUTLINE} d="M222 172c14-18 34-24 42-14 7 10-6 28-28 36" />

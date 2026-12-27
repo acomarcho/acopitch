@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CleaningUp } from '@/components/CleaningUp';
 import { Finished } from '@/components/lesson/Finished';
 import { Trouble } from '@/components/lesson/Trouble';
 import { MemoryIntro } from '@/components/memory/MemoryIntro';
@@ -82,6 +83,8 @@ function Step({
       return <Recall state={state} round={round} phase={phase} send={send} />;
     case 'Result':
       return <MemoryResult state={state} takes={phase.takes} send={send} />;
+    case 'CleaningUp':
+      return <CleaningUp progress={phase.progress} />;
     case 'MicTrouble':
     case 'SoundTrouble':
       return <Trouble error={phase.error} send={send} />;

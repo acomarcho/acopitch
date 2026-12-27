@@ -207,6 +207,8 @@ export const makeMemoryLesson = Effect.fn('makeMemoryLesson')(function* (stage: 
     let correct = 0;
     for (const [index, round] of rounds.entries()) {
       yield* patch({ index });
+      const last = rounds[index - 1];
+      if (last) yield* session.cleanUp(last.notes);
       if (yield* ask(round)) correct++;
     }
     const stars = starsFor(correct, rounds.length);
