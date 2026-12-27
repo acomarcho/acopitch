@@ -200,6 +200,31 @@ describe('a round of pitch memory', () => {
     })
   );
 
+  it.effect('settings changed during a round wait for the next one', () =>
+    Effect.gen(function* () {
+      const t = yield* setup(0);
+      const wait = Effect.gen(function* () {
+        yield* t.reach('Distract');
+        const before = t.played.length;
+        let ticks = 0;
+        for (; (yield* t.phase)._tag === 'Distract'; ticks++) yield* TestClock.adjust('100 millis');
+        return { seconds: Math.round(ticks / 10), melody: t.played.length > before };
+      });
+      yield* t.send(MemoryEvent.Start({ mode: 'pick' }));
+      yield* t.reach('Remember');
+      yield* t.progress.setMelodySeconds(5);
+      yield* t.progress.setMelody(false);
+      assert.deepStrictEqual(yield* wait, { seconds: 10, melody: true });
+
+      const { options, notes } = yield* t.round;
+      yield* t.send(MemoryEvent.Pick({ pitch: options.find((o) => !notes.includes(o))! }));
+      yield* t.send(MemoryEvent.Submit());
+      yield* t.reach('Result');
+      yield* t.send(MemoryEvent.TryAgain());
+      assert.deepStrictEqual(yield* wait, { seconds: 5, melody: false });
+    })
+  );
+
   it.effect('without the melody the wait is just as long, but silent', () =>
     Effect.gen(function* () {
       const t = yield* setup(0);
