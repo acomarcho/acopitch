@@ -44,7 +44,7 @@ Browsers only allow the microphone on https pages and on localhost. A web host h
 
 ### New APK for the website
 
-On Android, the front page shows a banner that downloads `acopitch.apk` from the newest GitHub release. To put a new one there, raise `version` and `versionCode` in `app.json`, build it, then run `gh release create v0.3.0 dist-android/acopitch.apk`. Keep the file name, because the link depends on it.
+On Android, the front page shows a banner that downloads `acopitch.apk` from the newest GitHub release. To put a new one there, raise `version` and `versionCode` in `app.json`, build it, then run `gh release create v0.4.0 dist-android/acopitch.apk`. Keep the file name, because the link depends on it.
 
 The APK is signed with the debug key. That is fine for trying it out, not for the Play Store.
 
