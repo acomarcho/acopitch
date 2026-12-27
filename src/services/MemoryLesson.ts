@@ -18,7 +18,7 @@ import {
 import { isCorrect, type Take } from '@/core/music';
 import { readPitch } from '@/core/pitch';
 
-import { MicFailed } from './errors';
+import { MicFailed, type SoundFailed } from './errors';
 import { Progress } from './Progress';
 import { makeSession, type SessionState, type SharedEvent, type SharedPhase } from './Session';
 
@@ -26,13 +26,15 @@ import { makeSession, type SessionState, type SharedEvent, type SharedPhase } fr
 const REMEMBER_SECONDS = 4;
 /** Quiet time to settle the notes in the head, before the melody starts. */
 const PAUSE_SECONDS = 2;
+/** How often the ring moves on when no melody plays. */
+const SILENT_STEP = 0.25;
 
 export type MemoryPhase =
   | SharedPhase
   | Data.TaggedEnum<{
       /** The notes to remember are playing. `at` counts the finished ones, all of them in the pause. */
       Remember: { readonly at: number };
-      /** The melody that gets in the way is playing. */
+      /** Waiting, while a melody gets in the way or in silence. */
       Distract: { readonly progress: number; readonly secondsLeft: number };
       Humming: {
         readonly saved: ReadonlyArray<number>;
@@ -76,13 +78,29 @@ export const makeMemoryLesson = Effect.fn('makeMemoryLesson')(function* (stage: 
   const { state, events, patch, show, waitFor, waitAndReplay, play, playAside } = session;
 
   const distract = Effect.fnUntraced(function* (round: Round) {
-    const { melodySeconds = MELODY_SECONDS[0] } = yield* SubscriptionRef.get(progress.save);
+    const { melody = true, melodySeconds: total = MELODY_SECONDS[0] } = yield* SubscriptionRef.get(
+      progress.save
+    );
     let passed = 0;
-    for (const { pitch, seconds } of yield* makeMelody(round.notes, melodySeconds)) {
-      const secondsLeft = Math.ceil(melodySeconds - passed);
-      yield* show(MemoryPhase.Distract({ progress: passed / melodySeconds, secondsLeft }));
-      yield* session.speaker.play(pitch, seconds);
+    /** Moves the ring on, then waits for this part to end. */
+    const wait = Effect.fnUntraced(function* (
+      seconds: number,
+      part: Effect.Effect<void, SoundFailed>
+    ) {
+      // Rounded, because adding up fifths of a second leaves tiny errors that would show.
+      const secondsLeft = Math.ceil(Number((total - passed).toFixed(3)));
+      yield* show(MemoryPhase.Distract({ progress: passed / total, secondsLeft }));
+      yield* part;
       passed += seconds;
+    });
+    if (melody) {
+      for (const { pitch, seconds } of yield* makeMelody(round.notes, total)) {
+        yield* wait(seconds, session.speaker.play(pitch, seconds));
+      }
+    } else {
+      yield* wait(SILENT_STEP, Effect.sleep(`${SILENT_STEP} seconds`)).pipe(
+        Effect.repeat({ times: Math.round(total / SILENT_STEP) - 1 })
+      );
     }
   });
 

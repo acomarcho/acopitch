@@ -17,7 +17,7 @@ type RecallPhase = Extract<
   { _tag: 'MicOpening' | 'Remember' | 'Distract' | 'Humming' | 'Picking' }
 >;
 
-/** A round: the notes play, a melody gets in the way, then the student gives the notes back. */
+/** A round: the notes play, a wait with a melody or in silence, then the student gives the notes back. */
 export function Recall({
   state,
   round,
@@ -58,7 +58,7 @@ export function Recall({
           <>
             <HoldRing
               progress={progress}
-              label={humming ? 'How long you held the note' : 'How much of the melody has played'}
+              label={humming ? 'How long you held the note' : 'How much of the wait is over'}
               mood={humming ? 'sing' : 'listen'}
             />
             <Text aria-live="polite" className="font-strong text-lg text-ink-soft">

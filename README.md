@@ -5,7 +5,7 @@ A small Duolingo-style game that trains your ear by humming. Works on the web an
 ## Pitch memory
 
 1. One, two or three notes play, depending on the stage. Each one rings for 4 seconds, and 2 quiet seconds follow.
-2. A playful melody gets in the way for 10 seconds, or 5 if you change the waiting time on the stage page.
+2. A playful melody gets in the way for 10 seconds, or 5 if you change the waiting time on the stage page. The melody can be turned off there, which leaves silence.
 3. You hum the notes back, in any order and any octave, with a breath in between. Within half a semitone is right.
 
 A round counts when every note is right on the first try.
@@ -44,7 +44,7 @@ Browsers only allow the microphone on https pages and on localhost. A web host h
 
 ### New APK for the website
 
-On Android, the front page shows a banner that downloads `acopitch.apk` from the newest GitHub release. To put a new one there, raise `version` and `versionCode` in `app.json`, build it, then run `gh release create v0.3.0 dist-android/acopitch.apk`. Keep the file name, because the link depends on it.
+On Android, the front page shows a banner that downloads `acopitch.apk` from the newest GitHub release. To put a new one there, raise `version` and `versionCode` in `app.json`, build it, then run `gh release create v0.4.0 dist-android/acopitch.apk`. Keep the file name, because the link depends on it.
 
 The APK is signed with the debug key. That is fine for trying it out, not for the Play Store.
 

@@ -8,11 +8,12 @@ import { StarRow } from '@/components/StarRow';
 import { TopBar } from '@/components/TopBar';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { Lock } from '@/components/ui/icons';
+import { Lock, Music } from '@/components/ui/icons';
+import { Switch } from '@/components/ui/switch';
 import { Heading, Text } from '@/components/ui/text';
 import { currentLevel, isUnlocked, passedCount, type Stars } from '@/core/levels';
 import { MELODY_SECONDS, type Stage, STAGES } from '@/core/memory';
-import { setMelodySeconds, useProgress } from '@/hooks/useProgress';
+import { setMelody, setMelodySeconds, useProgress } from '@/hooks/useProgress';
 import { cn } from '@/lib/utils';
 
 function StageCard({
@@ -64,7 +65,7 @@ export default function PitchMemory() {
   const save = useProgress();
   if (!save) return <View className="flex-1 bg-cream" />;
 
-  const { stars, melodySeconds = MELODY_SECONDS[0] } = save;
+  const { stars, melodySeconds = MELODY_SECONDS[0], melody = true } = save;
   const passed = passedCount(STAGES, stars);
   return (
     <View className="flex-1 bg-cream" style={{ paddingTop: insets.top }}>
@@ -112,6 +113,7 @@ export default function PitchMemory() {
                 </Button>
               ))}
             </View>
+            <Switch icon={Music} label="Waiting melody" on={melody} onChange={() => setMelody(!melody)} />
           </View>
         </View>
       </ScrollView>
