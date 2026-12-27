@@ -88,9 +88,9 @@ export const makeSession = <State extends SessionState, Event extends SharedEven
         }
       });
 
-    const play = (pitch: number) =>
+    const play = (pitch: number, seconds?: number) =>
       setPlaying(Option.some(pitch)).pipe(
-        Effect.andThen(speaker.play(pitch)),
+        Effect.andThen(speaker.play(pitch, seconds)),
         Effect.ensuring(setPlaying(Option.none()))
       );
 
@@ -106,7 +106,7 @@ export const makeSession = <State extends SessionState, Event extends SharedEven
       );
     });
     const playAside = (...pitches: ReadonlyArray<number>) =>
-      aside(Effect.forEach(pitches, play, { discard: true }));
+      aside(Effect.forEach(pitches, (pitch) => play(pitch), { discard: true }));
 
     /** Like `waitFor`, while the student can replay notes as often as they like. */
     const waitAndReplay = <Tag extends Event['_tag']>(...tags: ReadonlyArray<Tag>) =>

@@ -22,10 +22,15 @@ import { MicFailed } from './errors';
 import { Progress } from './Progress';
 import { makeSession, type SessionState, type SharedEvent, type SharedPhase } from './Session';
 
+/** Long enough to take a note in. */
+const REMEMBER_SECONDS = 4;
+/** Quiet time to settle the notes in the head, before the melody starts. */
+const PAUSE_SECONDS = 2;
+
 export type MemoryPhase =
   | SharedPhase
   | Data.TaggedEnum<{
-      /** The notes to remember are playing. `at` counts the ones before this one. */
+      /** The notes to remember are playing. `at` counts the finished ones, all of them in the pause. */
       Remember: { readonly at: number };
       /** The melody that gets in the way is playing. */
       Distract: { readonly progress: number; readonly secondsLeft: number };
@@ -87,8 +92,10 @@ export const makeMemoryLesson = Effect.fn('makeMemoryLesson')(function* (stage: 
     if (mode === 'hum') yield* session.openMic;
     for (const [at, note] of round.notes.entries()) {
       yield* show(MemoryPhase.Remember({ at }));
-      yield* play(note);
+      yield* play(note, REMEMBER_SECONDS);
     }
+    yield* show(MemoryPhase.Remember({ at: round.notes.length }));
+    yield* Effect.sleep(`${PAUSE_SECONDS} seconds`);
     yield* distract(round);
   }, Effect.scoped);
 

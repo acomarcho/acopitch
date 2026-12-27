@@ -15,10 +15,10 @@ from pathlib import Path
 import numpy as np
 
 RATE = 44100
-SECONDS = 1.6
+SECONDS = 4.4  # the app plays up to 4 seconds, and up to 6% faster
 FADE = 0.5
-DECAY_DB = 7  # how much a note drops per second, before the fade at the end
-MOST_BOOST_DB = 18
+DECAY_DB = 4  # how much a note drops per second, before the fade at the end
+MOST_BOOST_DB = 30
 LOUDEST = 0.38  # phones can crackle on anything much louder
 NOTES = ['F#2', 'A2', 'C3', 'D#3', 'F#3', 'A3', 'C4', 'D#4', 'F#4', 'A4', 'C5', 'D#5', 'F#5']
 LOWEST = 42  # MIDI number of F#2, the others follow in steps of 3

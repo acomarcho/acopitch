@@ -115,7 +115,7 @@ const statusOf = (phase: Exclude<RecallPhase, { _tag: 'Picking' }>, count: numbe
     case 'MicOpening':
       return 'Allow the microphone to start';
     case 'Remember':
-      return 'Listen';
+      return phase.at < count ? 'Listen' : 'Keep it in your head';
     case 'Distract':
       return `${phase.secondsLeft}`;
     case 'Humming':

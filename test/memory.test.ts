@@ -162,6 +162,24 @@ describe('a round of pitch memory', () => {
     })
   );
 
+  it.effect('every note rings for 4 seconds, and 2 quiet seconds come before the melody', () =>
+    Effect.gen(function* () {
+      const t = yield* setup(1);
+      yield* t.send(MemoryEvent.Start({ mode: 'pick' }));
+      const heard: Array<string> = [];
+      while ((yield* t.phase)._tag !== 'Distract') {
+        const { at } = yield* t.reach('Remember');
+        const { playing } = yield* SubscriptionRef.get(t.lesson.state);
+        heard.push(Option.isSome(playing) ? `note ${at + 1}` : 'quiet');
+        yield* TestClock.adjust('100 millis');
+      }
+      const seconds = (what: string) => heard.filter((one) => one === what).length / 10;
+      assert.closeTo(seconds('note 1'), 4, 0.11);
+      assert.closeTo(seconds('note 2'), 4, 0.11);
+      assert.closeTo(seconds('quiet'), 2, 0.11);
+    })
+  );
+
   it.effect('the melody takes 10 seconds, or 5 after changing the setting', () =>
     Effect.gen(function* () {
       const t = yield* setup(0);

@@ -99,8 +99,8 @@ export default function PitchMemory() {
           </View>
 
           <View className="gap-3">
-            <Text className="font-strong text-ink-soft">Melody in between</Text>
-            <View role="group" aria-label="Melody in between" className="flex-row gap-3">
+            <Text className="font-strong text-ink-soft">Note waiting time</Text>
+            <View role="group" aria-label="Note waiting time" className="flex-row gap-3">
               {MELODY_SECONDS.map((seconds) => (
                 <Button
                   key={seconds}

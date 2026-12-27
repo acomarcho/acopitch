@@ -99,7 +99,7 @@ export const setupWith = Effect.fnUntraced(function* <
     Queue.offer(lesson.events, event).pipe(Effect.andThen(TestClock.adjust('10 millis')));
   /** Lets time pass until this phase shows up. */
   const reach = Effect.fnUntraced(function* <Tag extends State['phase']['_tag']>(tag: Tag) {
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < 800; i++) {
       const now = yield* phase;
       if (now._tag === tag) return now as Extract<State['phase'], { _tag: Tag }>;
       yield* TestClock.adjust('50 millis');
