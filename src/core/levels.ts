@@ -103,12 +103,19 @@ export const starsFor = (correct: number, total: number): Stars => {
 
 export type StarsByLevel = Readonly<Record<string, Stars>>;
 
+type WithId = { readonly id: string };
+
 /** The first level that is not passed yet, or undefined when all are. */
-export const currentLevel = (stars: StarsByLevel): Level | undefined =>
-  LEVELS.find((level) => !stars[level.id]);
+export const currentLevel = <L extends WithId>(
+  levels: ReadonlyArray<L>,
+  stars: StarsByLevel
+): L | undefined => levels.find((level) => !stars[level.id]);
 
-export const isUnlocked = (level: Level, stars: StarsByLevel): boolean =>
-  Boolean(stars[level.id]) || level === currentLevel(stars);
+export const isUnlocked = <L extends WithId>(
+  levels: ReadonlyArray<L>,
+  level: L,
+  stars: StarsByLevel
+): boolean => Boolean(stars[level.id]) || level === currentLevel(levels, stars);
 
-export const passedCount = (stars: StarsByLevel): number =>
-  LEVELS.filter((level) => stars[level.id]).length;
+export const passedCount = (levels: ReadonlyArray<WithId>, stars: StarsByLevel): number =>
+  levels.filter((level) => stars[level.id]).length;

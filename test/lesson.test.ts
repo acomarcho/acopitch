@@ -1,132 +1,25 @@
 import { assert, describe, it } from '@effect/vitest';
-import {
-  Effect,
-  Fiber,
-  Layer,
-  Option,
-  Queue,
-  Ref,
-  Schedule,
-  Stream,
-  SubscriptionRef,
-} from 'effect';
+import { Effect, Fiber, Option, Ref, SubscriptionRef } from 'effect';
 import { KeyValueStore } from 'effect/persistence';
 import { TestClock } from 'effect/testing';
 
 import { LEVELS } from '@/core/levels';
 import { pitchOf, SCALE } from '@/core/music';
-import type { Frame } from '@/core/pitch';
-import { MicBlocked, type MicError, MicFailed, SoundFailed } from '@/services/errors';
-import { LessonEvent, makeLesson, type Phase } from '@/services/Lesson';
-import { Microphone } from '@/services/Microphone';
+import { MicBlocked } from '@/services/errors';
+import { LessonEvent, makeLesson } from '@/services/Lesson';
 import { Progress } from '@/services/Progress';
-import { Speaker } from '@/services/Speaker';
 
-import { hum } from './voice';
+import { setupWith } from './studio';
 
 const MI = LEVELS[0]!;
 
-/** A lesson with a pretend singer, speaker and storage. Only the hardware is fake. */
-const setup = Effect.fnUntraced(function* (
-  options: {
-    micError?: MicError;
-    micAsks?: boolean;
-    soundBreaks?: number;
-    storage?: Record<string, string>;
-  } = {}
-) {
-  const singing = yield* Ref.make<number | undefined>(undefined);
-  const micError = yield* Ref.make(options.micError);
-  const soundBreaks = yield* Ref.make(options.soundBreaks ?? 0);
-  const played: Array<number> = [];
-  let micOpens = 0;
-  let micCloses = 0;
-  let unplugged = 0;
-  const unplug = () => (unplugged = micOpens);
-  const cache = new Map<number, ReadonlyArray<Frame>>();
-  const voiceAt = (pitch: number) => {
-    const frames = cache.get(pitch) ?? hum(() => pitch, 1);
-    cache.set(pitch, frames);
-    return frames;
-  };
-
-  const FakeMicrophone = Layer.succeed(
-    Microphone,
-    Microphone.of({
-      open: Effect.gen(function* () {
-        const error = yield* Ref.get(micError);
-        if (error) return yield* Effect.fail(error);
-        if (options.micAsks) return yield* Effect.never;
-        yield* Effect.acquireRelease(
-          Effect.sync(() => void micOpens++),
-          () => Effect.sync(() => void micCloses++)
-        );
-        let tick = 0;
-        const plug = micOpens;
-        const read = Effect.gen(function* () {
-          if (plug <= unplugged) return yield* new MicFailed({ cause: 'unplugged' });
-          const pitch = yield* Ref.get(singing);
-          const at = (yield* Effect.clockWith((clock) => clock.currentTimeMillis)) / 1000;
-          if (pitch === undefined)
-            return { samples: new Float32Array(4096), sampleRate: 44100, at };
-          const frames = voiceAt(pitch);
-          return { ...frames[tick++ % frames.length]!, at };
-        });
-        return Stream.fromEffectSchedule(read, Schedule.spaced('50 millis'));
-      }),
-    })
+const setup = Effect.fnUntraced(function* (options?: Parameters<typeof setupWith>[1]) {
+  const t = yield* setupWith(makeLesson(MI), options);
+  const question = SubscriptionRef.get(t.lesson.state).pipe(
+    Effect.map((s) => s.questions[s.index]!)
   );
-  const FakeSpeaker = Layer.succeed(
-    Speaker,
-    Speaker.of({
-      play: Effect.fnUntraced(function* (pitch) {
-        if ((yield* Ref.getAndUpdate(soundBreaks, (n) => n - 1)) > 0) {
-          return yield* new SoundFailed({ cause: 'no speaker' });
-        }
-        played.push(pitch);
-        yield* Effect.sleep('1 second');
-      }),
-    })
-  );
-  const services = yield* Layer.build(
-    Layer.mergeAll(FakeMicrophone, FakeSpeaker, Progress.layer).pipe(
-      Layer.provideMerge(KeyValueStore.layerMemory)
-    )
-  );
-  const lesson = yield* makeLesson(MI).pipe(Effect.provide(services));
-  const fiber = yield* Effect.forkScoped(lesson.run);
-
-  const phase = SubscriptionRef.get(lesson.state).pipe(Effect.map((s) => s.phase));
-  const question = SubscriptionRef.get(lesson.state).pipe(Effect.map((s) => s.questions[s.index]!));
-  const send = (event: LessonEvent) =>
-    Queue.offer(lesson.events, event).pipe(Effect.andThen(TestClock.adjust('10 millis')));
-  /** Lets time pass until this phase shows up. */
-  const reach = Effect.fnUntraced(function* <Tag extends Phase['_tag']>(tag: Tag) {
-    for (let i = 0; i < 200; i++) {
-      const now = yield* phase;
-      if (now._tag === tag) return now as Extract<Phase, { _tag: Tag }>;
-      yield* TestClock.adjust('50 millis');
-    }
-    return assert.fail(`Never reached ${tag}, still in ${(yield* phase)._tag}`);
-  });
-  const sing = (pitch: number | undefined) => Ref.set(singing, pitch);
   const target = question.pipe(Effect.map((q) => pitchOf(q.note, q.key)));
-  const mic = () => ({ opens: micOpens, closes: micCloses });
-  return {
-    lesson,
-    fiber,
-    services,
-    played,
-    phase,
-    question,
-    target,
-    send,
-    reach,
-    sing,
-    mic,
-    micError,
-    unplug,
-  };
+  return { ...t, question, target };
 });
 
 const start = LessonEvent.Start({ mode: 'hum' });
@@ -294,7 +187,7 @@ describe('a lesson', () => {
         const now = yield* SubscriptionRef.get(t.lesson.state);
         assert.strictEqual(now.phase._tag, 'Cue');
         lit.push(Option.getOrThrow(now.scaleNote));
-        yield* TestClock.adjust('1 second');
+        yield* TestClock.adjust('650 millis');
       }
       assert.deepStrictEqual(lit, [...SCALE]);
       yield* t.sing(undefined);
@@ -319,7 +212,7 @@ describe('a lesson', () => {
       const pitch = yield* t.target;
       yield* t.send(LessonEvent.Pick({ pitch }));
       yield* t.send(LessonEvent.PlayScale());
-      yield* TestClock.adjust('1 second');
+      yield* TestClock.adjust('650 millis');
       const now = yield* SubscriptionRef.get(t.lesson.state);
       assert.deepStrictEqual(now.scaleNote, Option.some('RE' as const));
       assert.deepStrictEqual((yield* t.reach('Picking')).picked, Option.some(pitch));

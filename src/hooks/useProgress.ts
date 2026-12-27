@@ -3,6 +3,7 @@ import * as Stream from 'effect/Stream';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 import { useEffect, useState } from 'react';
 
+import type { MelodySeconds } from '@/core/memory';
 import { Progress, type Save } from '@/services/Progress';
 import { runtime } from '@/services/runtime';
 
@@ -28,3 +29,6 @@ export const setVoice = (voice: Save['voice']) =>
 
 export const setHelper = (helper: boolean) =>
   runtime.runFork(Progress.use((progress) => progress.setHelper(helper)));
+
+export const setMelodySeconds = (seconds: MelodySeconds) =>
+  runtime.runFork(Progress.use((progress) => progress.setMelodySeconds(seconds)));

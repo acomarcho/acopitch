@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { Flag, Lock, Star } from '@/components/ui/icons';
+import { Flag, Lock } from '@/components/ui/icons';
 import { type ComponentRef, useEffect, useRef } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SealBubble } from '@/components/Seal';
+import { StarRow } from '@/components/StarRow';
 import { TopBar } from '@/components/TopBar';
 import { Icon } from '@/components/ui/icon';
 import { Heading, Text } from '@/components/ui/text';
@@ -77,18 +78,7 @@ function LevelStop({
         </View>
       </Pressable>
       {stars > 0 ? (
-        <View className="h-6 flex-row gap-0.5" aria-hidden>
-          {[1, 2, 3].map((n) => (
-            <Icon
-              key={n}
-              as={Star}
-              size={18}
-              strokeWidth={2.5}
-              className={n <= stars ? 'text-butter' : 'text-line-edge'}
-              fill={n <= stars ? '#FFC94D' : 'none'}
-            />
-          ))}
-        </View>
+        <StarRow stars={stars} />
       ) : (
         <Text className={cn('h-6 font-strong', unlocked ? 'text-ink' : 'text-ink-faint')}>
           {current ? 'Start' : level.title}
@@ -107,8 +97,8 @@ export default function RelativePitch() {
   const currentStop = useRef<ViewNode>(null);
 
   const stars = save?.stars ?? {};
-  const current = currentLevel(stars);
-  const passed = passedCount(stars);
+  const current = currentLevel(LEVELS, stars);
+  const passed = passedCount(LEVELS, stars);
 
   // Opens at the level that is next, like a bookmark.
   useEffect(() => {
@@ -156,7 +146,7 @@ export default function RelativePitch() {
                         level={level}
                         stars={stars[level.id] ?? 0}
                         current={level === current}
-                        unlocked={isUnlocked(level, stars)}
+                        unlocked={isUnlocked(LEVELS, level, stars)}
                         look={look}
                         onLayoutCurrent={(node) => {
                           currentStop.current = node;

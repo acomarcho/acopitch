@@ -2,6 +2,7 @@
 export { default as ArrowDown } from 'lucide-react-native/icons/arrow-down';
 export { default as ArrowUp } from 'lucide-react-native/icons/arrow-up';
 export { default as AudioLines } from 'lucide-react-native/icons/audio-lines';
+export { default as Brain } from 'lucide-react-native/icons/brain';
 export { default as Check } from 'lucide-react-native/icons/check';
 export { default as ChartNoAxesColumnIncreasing } from 'lucide-react-native/icons/chart-no-axes-column-increasing';
 export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
@@ -15,5 +16,6 @@ export { default as MoveVertical } from 'lucide-react-native/icons/move-vertical
 export { default as Music } from 'lucide-react-native/icons/music';
 export { default as Star } from 'lucide-react-native/icons/star';
 export { default as TrendingUp } from 'lucide-react-native/icons/trending-up';
+export { default as Undo } from 'lucide-react-native/icons/undo-2';
 export { default as Volume2 } from 'lucide-react-native/icons/volume-2';
 export { default as X } from 'lucide-react-native/icons/x';

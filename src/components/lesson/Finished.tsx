@@ -5,7 +5,7 @@ import { SealBubble } from '@/components/Seal';
 import { Button, QuietButton } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { StepHeading, Text } from '@/components/ui/text';
-import type { Phase } from '@/services/Lesson';
+import type { SharedPhase } from '@/services/Session';
 
 const TITLES = ['Almost there', 'Level passed', 'Nice ears!', 'Perfect ears!'] as const;
 
@@ -14,7 +14,7 @@ export function Finished({
   onRestart,
   onDone,
 }: {
-  result: Extract<Phase, { _tag: 'Finished' }>;
+  result: Extract<SharedPhase, { _tag: 'Finished' }>;
   onRestart: () => void;
   onDone: () => void;
 }) {

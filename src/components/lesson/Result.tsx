@@ -2,6 +2,7 @@ import * as Option from 'effect/Option';
 import { View } from 'react-native';
 
 import { CompareSounds } from '@/components/lesson/CompareSounds';
+import { describeTake } from '@/components/lesson/describeTake';
 import { OffsetMeter } from '@/components/lesson/OffsetMeter';
 import type { StepProps } from '@/components/lesson/types';
 import { SealBubble } from '@/components/Seal';
@@ -9,19 +10,6 @@ import { Button, QuietButton } from '@/components/ui/button';
 import { StepHeading, Text } from '@/components/ui/text';
 import { type Direction, directionOf, isCorrect, NOTES, type Take } from '@/core/music';
 import { LessonEvent } from '@/services/Lesson';
-
-const DIRECTION_WORDS: Record<Direction, string> = { higher: 'too high', lower: 'too low' };
-
-/** One semitone is the step between two neighbouring piano keys. */
-const describe = (take: Take): string => {
-  const size = Math.abs(take.offset);
-  const way = DIRECTION_WORDS[directionOf(take)];
-  if (isCorrect(take)) return size < 0.15 ? 'Spot on' : `Just a touch ${way}`;
-  const keys = Math.round(size);
-  return size < 0.95
-    ? `Almost 1 piano key ${way}`
-    : `About ${keys} piano key${keys === 1 ? '' : 's'} ${way}`;
-};
 
 export function Result({
   state,
@@ -49,8 +37,8 @@ export function Result({
           {title}
         </StepHeading>
         <OffsetMeter offset={take.offset} />
-        <Text className="font-strong text-lg text-ink-soft">{describe(take)}</Text>
-        {!correct && <CompareSounds state={state} question={question} send={send} take={take} />}
+        <Text className="font-strong text-lg text-ink-soft">{describeTake(take)}</Text>
+        {!correct && <CompareSounds name={name} take={take} playing={state.playing} send={send} />}
       </View>
       {correct ? (
         <Button variant="good" onPress={() => send(LessonEvent.Next())}>

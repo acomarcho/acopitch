@@ -6,13 +6,16 @@ import * as Schema from 'effect/Schema';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 import * as KeyValueStore from 'effect/persistence/KeyValueStore';
 
-import type { Level, Stars } from '@/core/levels';
+import type { Stars } from '@/core/levels';
+import { MELODY_SECONDS, type MelodySeconds } from '@/core/memory';
 
 export const Save = Schema.Struct({
   stars: Schema.Record(Schema.String, Schema.Literals([0, 1, 2, 3])),
   voice: Schema.Literals(['low', 'high']),
   /** Shows the live pitch and offers the whole scale during lessons. Missing in older saves. */
   helper: Schema.optionalKey(Schema.Boolean),
+  /** How long the melody of pitch memory lasts. Missing until it is changed. */
+  melodySeconds: Schema.optionalKey(Schema.Literals(MELODY_SECONDS)),
 });
 export type Save = typeof Save.Type;
 
@@ -24,9 +27,10 @@ export class Progress extends Context.Service<
   {
     readonly save: SubscriptionRef.SubscriptionRef<Save>;
     /** Keeps the best result of a level. */
-    finish(level: Level, stars: Stars): Effect.Effect<void>;
+    finish(level: { readonly id: string }, stars: Stars): Effect.Effect<void>;
     setVoice(voice: Save['voice']): Effect.Effect<void>;
     setHelper(helper: boolean): Effect.Effect<void>;
+    setMelodySeconds(seconds: MelodySeconds): Effect.Effect<void>;
   }
 >()('acopitch/Progress') {
   static readonly layer = Layer.effect(
@@ -64,6 +68,9 @@ export class Progress extends Context.Service<
         ),
         setVoice: Effect.fn('Progress.setVoice')((voice) => change((s) => ({ ...s, voice }))),
         setHelper: Effect.fn('Progress.setHelper')((helper) => change((s) => ({ ...s, helper }))),
+        setMelodySeconds: Effect.fn('Progress.setMelodySeconds')((melodySeconds) =>
+          change((s) => ({ ...s, melodySeconds }))
+        ),
       });
     })
   );

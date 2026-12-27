@@ -9,11 +9,19 @@ const RADIUS = (SIZE - THICKNESS) / 2;
 const LENGTH = 2 * Math.PI * RADIUS;
 
 /** Fills up while the student holds a steady note. */
-export function HoldRing({ progress, mood }: { progress: number; mood: SealMood }) {
+export function HoldRing({
+  progress,
+  mood,
+  label = 'How long you held the note',
+}: {
+  progress: number;
+  mood: SealMood;
+  label?: string;
+}) {
   return (
     <View
       role="progressbar"
-      aria-label="How long you held the note"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(progress * 100)}>

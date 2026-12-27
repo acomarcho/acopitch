@@ -2,14 +2,14 @@ import * as Effect from 'effect/Effect';
 import * as Layer from 'effect/Layer';
 import { type AudioBuffer, AudioContext } from 'react-native-audio-api';
 
-import { NOTE_SECONDS, type Recorded, recordingFor } from '@/core/piano';
+import { LONGEST_SECONDS, NOTE_SECONDS, type Recorded, recordingFor } from '@/core/piano';
 
 import { SoundFailed } from './errors';
 import { RECORDINGS } from './recordings';
 import { Speaker } from './Speaker';
 
-/** Short notes fade this quickly at the end, because a sudden stop clicks. */
-const CUT_SECONDS = 0.12;
+/** The fade at the end of a note. Short notes get a short one, but a sudden stop would click. */
+const fadeFor = (seconds: number) => Math.min(0.5, Math.max(0.12, seconds / 3));
 
 const failed = (cause: unknown) => new SoundFailed({ cause });
 
@@ -63,7 +63,7 @@ export const SpeakerLive = Layer.effect(
           source.playbackRate.value = speed;
           const volume = audio.createGain();
           const end = audio.currentTime + seconds;
-          volume.gain.setValueAtTime(1, end - CUT_SECONDS);
+          volume.gain.setValueAtTime(1, end - fadeFor(seconds));
           volume.gain.linearRampToValueAtTime(0, end);
           source.connect(volume);
           volume.connect(audio.destination);
@@ -73,11 +73,14 @@ export const SpeakerLive = Layer.effect(
         catch: failed,
       });
 
-    const play = Effect.fn('Speaker.play')(function* (pitch: number, seconds?: number) {
+    const play = Effect.fn('Speaker.play')(function* (
+      pitch: number,
+      seconds: number = NOTE_SECONDS
+    ) {
       const audio = yield* running;
       const { recorded, speed } = recordingFor(pitch);
       const buffer = yield* load(audio, recorded);
-      const length = Math.min(seconds ?? Infinity, NOTE_SECONDS / speed);
+      const length = Math.min(seconds, LONGEST_SECONDS);
       yield* Effect.acquireRelease(start(audio, buffer, speed, length), ({ source, volume }) =>
         Effect.sync(() => {
           source.stop();

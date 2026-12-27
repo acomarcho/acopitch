@@ -8,8 +8,17 @@ import { MPEGDecoder } from 'mpg123-decoder';
 
 import { emptyHold, stepHold } from '@/core/hold';
 import { LEVELS, starsFor } from '@/core/levels';
-import { directionOf, isCorrect, judgeHum, judgePick, midiToHz, pitchOf, placeHum, SCALE } from '@/core/music';
-import { NOTE_SECONDS, RECORDED, recordingFor } from '@/core/piano';
+import {
+  directionOf,
+  isCorrect,
+  judgeHum,
+  judgePick,
+  midiToHz,
+  pitchOf,
+  placeHum,
+  SCALE,
+} from '@/core/music';
+import { LONGEST_SECONDS, RECORDED, recordingFor } from '@/core/piano';
 import { readPitch } from '@/core/pitch';
 import { makeQuestions } from '@/core/questions';
 
@@ -53,15 +62,30 @@ describe('the piano', () => {
   it('plays every note on pitch, and never sinks while it fades', () => {
     // The lowest and highest notes of both voices, and notes in between like a student's own hum.
     for (let pitch = 43; pitch <= 76; pitch += 0.5) {
-      for (const seconds of [0.1, 0.3, 0.6, 0.9, 1.2, 1.4]) {
+      for (const seconds of [0.1, 0.3, 0.6, 0.9, 1.2, 1.4, 2, 2.5, 3, 3.5, 3.8]) {
         assert.closeTo(heardAt(pitch, seconds), pitch, 0.03, `note ${pitch} after ${seconds} s`);
       }
     }
   });
 
-  it('rings for as long as the app waits, and ends in silence', () => {
+  it('can still be heard after 3.5 seconds', () => {
     for (const { samples, sampleRate } of recordings.values()) {
-      assert.closeTo(samples.length / sampleRate, NOTE_SECONDS, 0.1);
+      const loudness = (from: number) =>
+        Math.sqrt(
+          samples
+            .slice(from * sampleRate, (from + 0.2) * sampleRate)
+            .reduce((sum, sample) => sum + sample ** 2, 0)
+        );
+      assert.isAbove(loudness(3.5), 0.15 * loudness(0.2));
+    }
+  });
+
+  it('rings for as long as the app may want, and ends in silence', () => {
+    const fastest = Math.max(
+      ...Array.from({ length: 67 }, (_, i) => recordingFor(43 + i / 2).speed)
+    );
+    for (const { samples, sampleRate } of recordings.values()) {
+      assert.isAtLeast(samples.length / sampleRate / fastest, LONGEST_SECONDS);
       assert.isBelow(Math.max(...samples.slice(-sampleRate / 100).map(Math.abs)), 0.005);
     }
   });

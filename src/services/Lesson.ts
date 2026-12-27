@@ -1,14 +1,11 @@
 import * as Data from 'effect/Data';
 import * as Effect from 'effect/Effect';
-import * as FiberHandle from 'effect/FiberHandle';
 import * as Option from 'effect/Option';
-import * as Queue from 'effect/Queue';
-import * as RcRef from 'effect/RcRef';
 import * as Stream from 'effect/Stream';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 
 import { emptyHold, stepHold } from '@/core/hold';
-import { type Level, type Stars, starsFor } from '@/core/levels';
+import { type Level, starsFor } from '@/core/levels';
 import {
   type Direction,
   isCorrect,
@@ -22,21 +19,14 @@ import {
 import { readPitch } from '@/core/pitch';
 import { makeQuestions, type Question } from '@/core/questions';
 
-import { type MicError, MicFailed, type SoundFailed } from './errors';
-import { Microphone } from './Microphone';
+import { MicFailed, type SoundFailed } from './errors';
 import { Progress } from './Progress';
-import { Speaker } from './Speaker';
+import { makeSession, type SessionState, type SharedEvent, type SharedPhase } from './Session';
 
 /** Short enough to hear the scale as one line, long enough to follow each step. */
 const SCALE_NOTE_SECONDS = 0.65;
 
-export type Mode = 'hum' | 'pick';
-
-export type Phase = Data.TaggedEnum<{
-  /** Waiting for the student to start. Browsers need that tap before they allow sound. */
-  Intro: {};
-  /** The browser is asking the student to allow the microphone. */
-  MicOpening: {};
+type LessonPhase = Data.TaggedEnum<{
   /** DO is playing, or the whole scale and then DO. */
   Cue: {};
   Humming: {
@@ -49,56 +39,36 @@ export type Phase = Data.TaggedEnum<{
   /** The answer was off. The student works out in which direction before being told. */
   Comparing: { readonly take: Take };
   Result: { readonly take: Take; readonly guess: Option.Option<Direction> };
-  MicTrouble: { readonly error: MicError };
-  SoundTrouble: { readonly error: SoundFailed };
-  Finished: { readonly correct: number; readonly total: number; readonly stars: Stars };
 }>;
+export type Phase = SharedPhase | LessonPhase;
 export const Phase = Data.taggedEnum<Phase>();
 
-export type LessonEvent = Data.TaggedEnum<{
-  Start: { readonly mode: Mode };
-  ChangeMode: { readonly mode: Mode };
-  /** Plays these pitches one after the other, such as DO, or the student's note and the right one. */
-  Listen: { readonly pitches: ReadonlyArray<number> };
-  /** Plays the scale of this question from DO to high DO. */
-  PlayScale: {};
-  Pick: { readonly pitch: number };
-  Submit: {};
-  Guess: { readonly direction: Direction };
-  TryAgain: {};
-  Next: {};
-}>;
+export type LessonEvent =
+  | SharedEvent
+  | Data.TaggedEnum<{
+      /** Plays the scale of this question from DO to high DO. */
+      PlayScale: {};
+      Pick: { readonly pitch: number };
+      Submit: {};
+      Guess: { readonly direction: Direction };
+    }>;
 export const LessonEvent = Data.taggedEnum<LessonEvent>();
 
-export interface LessonState {
-  readonly mode: Mode;
-  readonly index: number;
+export interface LessonState extends SessionState {
   /** Made at the start, when the student has chosen a voice. */
   readonly questions: ReadonlyArray<Question>;
   readonly phase: Phase;
-  /** The pitch that is sounding right now. */
-  readonly playing: Option.Option<number>;
   /** The step that is sounding while the whole scale plays. */
   readonly scaleNote: Option.Option<Note>;
 }
-
-type EventOf<Tag extends LessonEvent['_tag']> = Extract<LessonEvent, { readonly _tag: Tag }>;
-
-const isOneOf = <Tag extends LessonEvent['_tag']>(
-  event: LessonEvent,
-  tags: ReadonlyArray<Tag>
-): event is EventOf<Tag> => tags.some((tag) => tag === event._tag);
 
 /**
  * One run through a level. The screen reads `state` and sends events. `run` is the lesson itself,
  * written top to bottom, and finishes with the level.
  */
 export const makeLesson = Effect.fn('makeLesson')(function* (level: Level) {
-  const speaker = yield* Speaker;
   const progress = yield* Progress;
-  const microphone = yield* Microphone;
-
-  const state = yield* SubscriptionRef.make<LessonState>({
+  const session = yield* makeSession<LessonState, LessonEvent>({
     mode: 'hum',
     index: 0,
     questions: [],
@@ -106,77 +76,24 @@ export const makeLesson = Effect.fn('makeLesson')(function* (level: Level) {
     playing: Option.none(),
     scaleNote: Option.none(),
   });
-  const events = yield* Queue.unbounded<LessonEvent>();
-  // Kept on between questions, so browsers don't ask for permission every time.
-  const mic = yield* RcRef.make({ acquire: microphone.open, idleTimeToLive: '30 seconds' });
-  const sound = yield* FiberHandle.make<void>();
-
-  const patch = (change: Partial<LessonState>) =>
-    SubscriptionRef.update(state, (s) => ({ ...s, ...change }));
-  const show = (phase: Phase) => patch({ phase });
-
-  /** Waits for one of these events and drops all others, such as a second tap on a button. */
-  const waitFor = <Tag extends LessonEvent['_tag']>(...tags: ReadonlyArray<Tag>) =>
-    Effect.gen(function* () {
-      while (true) {
-        const event = yield* Queue.take(events);
-        if (isOneOf(event, tags)) return event;
-      }
-    });
-
-  const play = (pitch: number) =>
-    patch({ playing: Option.some(pitch) }).pipe(
-      Effect.andThen(speaker.play(pitch)),
-      Effect.ensuring(patch({ playing: Option.none() }))
-    );
+  const { state, events, patch, show, waitFor, waitAndReplay, play, aside, playAside } = session;
 
   const playScale = (question: Question) =>
     Effect.forEach(
       SCALE,
       (note) =>
         patch({ scaleNote: Option.some(note) }).pipe(
-          Effect.andThen(speaker.play(pitchOf(note, question.key), SCALE_NOTE_SECONDS))
+          Effect.andThen(session.speaker.play(pitchOf(note, question.key), SCALE_NOTE_SECONDS))
         ),
       { discard: true }
     ).pipe(Effect.ensuring(patch({ scaleNote: Option.none() })));
 
-  /** Runs sound on the side. It cuts off whatever was still playing. */
-  const aside = Effect.fnUntraced(function* (notes: Effect.Effect<void, SoundFailed>) {
-    yield* FiberHandle.clear(sound);
-    yield* notes.pipe(
-      // The question itself reports broken sound. A lost replay only needs a note in the log.
-      Effect.catchTag('SoundFailed', (error) => Effect.logWarning(error)),
-      FiberHandle.run(sound)
-    );
-  });
-  const playAside = (...pitches: ReadonlyArray<number>) =>
-    aside(Effect.forEach(pitches, play, { discard: true }));
-
-  /** Like `waitFor`, while the student can replay notes as often as they like. */
-  const waitAndReplay = <Tag extends LessonEvent['_tag']>(...tags: ReadonlyArray<Tag>) =>
-    Effect.gen(function* () {
-      while (true) {
-        const event = yield* Queue.take(events);
-        if (isOneOf(event, tags)) return event;
-        if (event._tag === 'Listen') yield* playAside(...event.pitches);
-      }
-    }).pipe(Effect.tap(() => FiberHandle.clear(sound)));
-
   const cue = (question: Question) => show(Phase.Cue()).pipe(Effect.andThen(play(question.key)));
-
-  /** A quick start stays invisible. A slow one means there is a permission question to answer. */
-  const openMic = Effect.raceFirst(
-    RcRef.get(mic),
-    Effect.sleep('300 millis').pipe(
-      Effect.andThen(show(Phase.MicOpening())),
-      Effect.andThen(Effect.never)
-    )
-  );
 
   /** Listens until the student has held one steady note. */
   const humAnswer = Effect.fnUntraced(function* (question: Question) {
     // Opened before DO plays, so a permission popup does not cover the sound.
-    const frames = yield* openMic;
+    const frames = yield* session.openMic;
     yield* cue(question);
     yield* show(Phase.Humming({ progress: 0, heard: false, pitch: Option.none() }));
     const pitch = yield* frames.pipe(
@@ -233,16 +150,7 @@ export const makeLesson = Effect.fn('makeLesson')(function* (level: Level) {
           : Effect.raceFirst(cue(question), waitFor('ChangeMode')).pipe(
               Effect.flatMap((event) => (event ? Effect.succeed(event) : pickAnswer(question)))
             );
-      const outcome = yield* attempt.pipe(
-        // A microphone that stopped never comes back, so the next try has to open a new one.
-        Effect.tapErrorTag('MicFailed', () => RcRef.invalidate(mic)),
-        Effect.catchTag(['MicBlocked', 'MicMissing', 'MicFailed'], (error) =>
-          show(Phase.MicTrouble({ error })).pipe(Effect.andThen(waitFor('TryAgain', 'ChangeMode')))
-        ),
-        Effect.catchTag('SoundFailed', (error) =>
-          show(Phase.SoundTrouble({ error })).pipe(Effect.andThen(waitFor('TryAgain')))
-        )
-      );
+      const outcome = yield* session.orTrouble(attempt);
       if (!('_tag' in outcome)) return outcome;
       scaleFirst = outcome._tag === 'PlayScale';
       if (outcome._tag === 'ChangeMode') yield* patch({ mode: outcome.mode });
