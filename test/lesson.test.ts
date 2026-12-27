@@ -47,7 +47,11 @@ describe('a lesson', () => {
       const stored = yield* KeyValueStore.KeyValueStore.use((kv) => kv.get('progress-v1')).pipe(
         Effect.provide(t.services)
       );
-      assert.deepStrictEqual(JSON.parse(stored!), { stars: { mi: 3 }, voice: 'low' });
+      assert.deepStrictEqual(JSON.parse(stored!), {
+        stars: { mi: 3 },
+        voice: 'low',
+        melody: false,
+      });
       assert.strictEqual(t.mic().opens, 1);
     })
   );
