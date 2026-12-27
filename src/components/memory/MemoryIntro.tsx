@@ -12,7 +12,7 @@ import { useProgress } from '@/hooks/useProgress';
 import { MemoryEvent } from '@/services/MemoryLesson';
 
 export function MemoryIntro({ stage, send }: { stage: Stage; send: SendMemory }) {
-  const { melody = true } = useProgress() ?? {};
+  const save = useProgress();
   return (
     <View className="grow gap-6">
       <View className="grow items-center justify-center gap-6">
@@ -22,7 +22,9 @@ export function MemoryIntro({ stage, send }: { stage: Stage; send: SendMemory })
         </Heading>
         <NoteSlots slots={Array.from({ length: stage.count }, () => 'kept')} />
         <Text className="max-w-xs text-center text-ink-soft">
-          {melody ? 'A melody will try to make you forget' : 'Then keep it in your head for a bit'}
+          {save && (save.melody ?? true)
+            ? 'A melody will try to make you forget'
+            : 'Then keep it in your head for a bit'}
         </Text>
       </View>
 

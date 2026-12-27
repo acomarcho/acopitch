@@ -5,7 +5,7 @@ A small Duolingo-style game that trains your ear by humming. Works on the web an
 ## Pitch memory
 
 1. One, two or three notes play, depending on the stage. Each one rings for 4 seconds, and 2 quiet seconds follow.
-2. A playful melody gets in the way for 10 seconds, or 5 if you change the waiting time on the stage page. The melody can be turned off there, which leaves silence.
+2. You wait 10 silent seconds, or 5 if you change the waiting time. Turn on the waiting melody to make it harder: a playful tune then gets in the way.
 3. You hum the notes back, in any order and any octave, with a breath in between. Within half a semitone is right.
 
 A round counts when every note is right on the first try.

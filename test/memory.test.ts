@@ -189,6 +189,7 @@ describe('a round of pitch memory', () => {
         for (; (yield* t.phase)._tag === 'Distract'; ticks++) yield* TestClock.adjust('100 millis');
         return ticks / 10;
       });
+      yield* t.progress.setMelody(true);
       yield* t.send(MemoryEvent.Start({ mode: 'pick' }));
       assert.closeTo(yield* length, 10, 0.2);
       yield* t.progress.setMelodySeconds(5);
@@ -210,6 +211,7 @@ describe('a round of pitch memory', () => {
         for (; (yield* t.phase)._tag === 'Distract'; ticks++) yield* TestClock.adjust('100 millis');
         return { seconds: Math.round(ticks / 10), melody: t.played.length > before };
       });
+      yield* t.progress.setMelody(true);
       yield* t.send(MemoryEvent.Start({ mode: 'pick' }));
       yield* t.reach('Remember');
       yield* t.progress.setMelodySeconds(5);
@@ -225,10 +227,18 @@ describe('a round of pitch memory', () => {
     })
   );
 
-  it.effect('without the melody the wait is just as long, but silent', () =>
+  it.effect('students from before the switch keep their melody', () =>
+    Effect.gen(function* () {
+      const t = yield* setup(0, { storage: { 'progress-v1': '{"stars":{},"voice":"low"}' } });
+      yield* t.send(MemoryEvent.Start({ mode: 'pick' }));
+      yield* t.reach('Picking');
+      assert.isAbove(t.played.length, (yield* t.round).notes.length);
+    })
+  );
+
+  it.effect('new students wait in silence, for just as long', () =>
     Effect.gen(function* () {
       const t = yield* setup(0);
-      yield* t.progress.setMelody(false);
       yield* t.progress.setMelodySeconds(5);
       yield* t.send(MemoryEvent.Start({ mode: 'pick' }));
       const left: Array<number> = [];
