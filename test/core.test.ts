@@ -1,12 +1,17 @@
-import { assert, describe, it } from '@effect/vitest';
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { assert, beforeAll, describe, it } from '@effect/vitest';
 import { Effect, Option, Random } from 'effect';
+import { MPEGDecoder } from 'mpg123-decoder';
 
 import { emptyHold, stepHold } from '@/core/hold';
 import { LEVELS, starsFor } from '@/core/levels';
-import { directionOf, isCorrect, judgeHum, judgePick, pitchOf } from '@/core/music';
+import { directionOf, isCorrect, judgeHum, judgePick, midiToHz, pitchOf } from '@/core/music';
+import { NOTE_SECONDS, RECORDED, recordingFor } from '@/core/piano';
 import { readPitch } from '@/core/pitch';
 import { makeQuestions } from '@/core/questions';
-import { renderNote } from '@/core/synth';
 
 import { hum, type Melody } from './voice';
 
@@ -21,12 +26,60 @@ const listen = (melody: Melody, seconds: number, options?: Parameters<typeof hum
   return undefined;
 };
 
+describe('the piano', () => {
+  const recordings = new Map<number, { samples: Float32Array; sampleRate: number }>();
+
+  beforeAll(async () => {
+    const decoder = new MPEGDecoder();
+    await decoder.ready;
+    for (const recorded of RECORDED) {
+      const file = readFileSync(join(import.meta.dirname, `../assets/piano/${recorded}.mp3`));
+      const { channelData, sampleRate } = decoder.decode(file);
+      recordings.set(recorded, { samples: channelData[0]!, sampleRate });
+      await decoder.reset();
+    }
+    decoder.free();
+  });
+
+  /** The app's own pitch reader, on a note played at the speed the app would use. */
+  const heardAt = (pitch: number, seconds: number, size = 4096) => {
+    const { recorded, speed } = recordingFor(pitch);
+    const { samples, sampleRate } = recordings.get(recorded)!;
+    const from = Math.round(seconds * sampleRate);
+    const frame = { samples: samples.slice(from, from + size), sampleRate: sampleRate * speed };
+    return Option.getOrThrow(readPitch({ ...frame, at: 0 }).pitch);
+  };
+
+  it('plays every note on pitch, and never sinks while it fades', () => {
+    // The lowest and highest notes of both voices, and notes in between like a student's own hum.
+    for (let pitch = 43; pitch <= 76; pitch += 0.5) {
+      for (const seconds of [0.1, 0.3, 0.6, 0.9, 1.2, 1.4]) {
+        assert.closeTo(heardAt(pitch, seconds), pitch, 0.03, `note ${pitch} after ${seconds} s`);
+      }
+    }
+  });
+
+  it('rings for as long as the app waits, and ends in silence', () => {
+    for (const { samples, sampleRate } of recordings.values()) {
+      assert.closeTo(samples.length / sampleRate, NOTE_SECONDS, 0.1);
+      assert.isBelow(Math.max(...samples.slice(-sampleRate / 100).map(Math.abs)), 0.005);
+    }
+  });
+});
+
 describe('reading a pitch', () => {
-  it('reads every note the app can play to within 5 cents', () => {
+  it('reads every note to within 5 cents, in the frames of browsers and phones', () => {
     for (let pitch = 43; pitch <= 79; pitch++) {
-      for (const sampleRate of [22050, 44100, 48000]) {
-        const size = sampleRate === 22050 ? 2048 : 4096;
-        const samples = renderNote(pitch, sampleRate).slice(sampleRate / 2, sampleRate / 2 + size);
+      for (const [sampleRate, size] of [
+        [22050, 2048],
+        [44100, 4096],
+        [48000, 4096],
+      ] as const) {
+        const step = (2 * Math.PI * midiToHz(pitch)) / sampleRate;
+        const samples = Float32Array.from(
+          { length: size },
+          (_, i) => 0.1 * (Math.sin(step * i) + 0.6 * Math.sin(2 * step * i))
+        );
         const read = Option.getOrThrow(readPitch({ samples, sampleRate, at: 0 }).pitch);
         assert.closeTo(read, pitch, 0.05, `note ${pitch} at ${sampleRate} Hz`);
       }

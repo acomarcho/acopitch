@@ -96,6 +96,10 @@ export default function Home() {
               ))}
             </View>
           </View>
+
+          <Text className="text-center text-xs text-ink-faint">
+            Piano by Alexander Holm, CC BY 3.0
+          </Text>
         </View>
       </View>
     </ScrollView>
