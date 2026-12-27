@@ -40,8 +40,11 @@ export const keysFor = (voice: Voice, note: Note): ReadonlyArray<number> => {
 export const midiToHz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
 export const hzToMidi = (hz: number): number => 69 + 12 * Math.log2(hz / 440);
 
-/** Half a semitone: closer to the right note than to any other piano key. */
-export const TOLERANCE = 0.5;
+/**
+ * How far off a hum may be, in semitones. In recordings of ordinary people, only 73% of the steps
+ * between notes are within half a semitone and 89% within this. One whole key off is still wrong.
+ */
+export const TOLERANCE = 0.75;
 
 export type Direction = 'higher' | 'lower';
 

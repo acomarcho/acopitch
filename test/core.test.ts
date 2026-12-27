@@ -110,9 +110,28 @@ describe('reading a pitch', () => {
     }
   });
 
+  it('hears a hum through a weak microphone', () => {
+    for (const pitch of [43, 50, 57, 64, 71, 76]) {
+      for (const options of [
+        { volume: 0.04 },
+        { noise: 0.12 },
+        { bass: 0.1, noise: 0.05 },
+        { bass: 0.1, noise: 0.05, volume: 0.05 },
+      ]) {
+        const answer = listen(() => pitch, 5, options);
+        assert.isDefined(answer, `note ${pitch} with ${JSON.stringify(options)}`);
+        // Any octave counts, so only the place within the octave matters.
+        const off = answer!.pitch - pitch;
+        assert.closeTo(off - 12 * Math.round(off / 12), 0, 0.15);
+        assert.closeTo(answer!.at, 3.1, 0.3);
+      }
+    }
+  });
+
   it('hears nothing in silence and in noise', () => {
     assert.isUndefined(listen(() => undefined, 5, { noise: 0 }));
     assert.isUndefined(listen(() => undefined, 5, { noise: 0.2 }));
+    assert.isUndefined(listen(() => undefined, 5, { noise: 0.005 }));
   });
 });
 
@@ -151,10 +170,10 @@ describe('holding a note', () => {
 });
 
 describe('judging', () => {
-  it('accepts any octave, and up to half a semitone off', () => {
-    for (const pitch of [52, 64, 76, 64.45, 51.55])
+  it('accepts any octave, and up to three quarters of a semitone off', () => {
+    for (const pitch of [52, 64, 76, 64.7, 51.3])
       assert.isTrue(isCorrect(judgeHum('MI', 60, pitch)));
-    for (const pitch of [64.6, 63.4, 65, 60]) assert.isFalse(isCorrect(judgeHum('MI', 60, pitch)));
+    for (const pitch of [64.8, 63.2, 65, 60]) assert.isFalse(isCorrect(judgeHum('MI', 60, pitch)));
   });
 
   it('knows the direction and compares in the octave of the voice', () => {
@@ -190,7 +209,7 @@ describe('judging', () => {
       for (let pitch = 36; pitch <= 84; pitch += 0.23) {
         const { step, right } = placeHum(note, 48, pitch);
         assert.strictEqual(right, isCorrect(judgeHum(note, 48, pitch)));
-        if (right) assert.closeTo(step, SCALE.indexOf(note), 0.51);
+        if (right) assert.closeTo(step, SCALE.indexOf(note), 0.76);
         assert.isAtLeast(step, -0.5);
         assert.isAtMost(step, 7.5);
       }
