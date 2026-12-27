@@ -113,7 +113,7 @@ export default function PitchMemory() {
                 </Button>
               ))}
             </View>
-            <Switch icon={Music} label="Melody" on={melody} onChange={() => setMelody(!melody)} />
+            <Switch icon={Music} label="Waiting melody" on={melody} onChange={() => setMelody(!melody)} />
           </View>
         </View>
       </ScrollView>
