@@ -18,4 +18,6 @@ export const RECORDINGS: Record<Recorded, number | string> = {
   72: require('../../assets/piano/72.mp3'),
   75: require('../../assets/piano/75.mp3'),
   78: require('../../assets/piano/78.mp3'),
+  81: require('../../assets/piano/81.mp3'),
+  84: require('../../assets/piano/84.mp3'),
 };

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 
 const LOOKS = {
   coral: { face: 'bg-coral', edge: 'bg-coral-edge', icon: 'text-coral' },
+  ocean: { face: 'bg-ocean', edge: 'bg-ocean-edge', icon: 'text-ocean' },
   grape: { face: 'bg-grape', edge: 'bg-grape-edge', icon: 'text-grape' },
 } as const;
 

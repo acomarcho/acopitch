@@ -1,16 +1,14 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CleaningUp } from '@/components/CleaningUp';
 import { Finished } from '@/components/lesson/Finished';
+import { LessonPage } from '@/components/lesson/LessonPage';
 import { Trouble } from '@/components/lesson/Trouble';
 import { MemoryIntro } from '@/components/memory/MemoryIntro';
 import { MemoryResult } from '@/components/memory/MemoryResult';
 import { Recall } from '@/components/memory/Recall';
 import { RoundSettings } from '@/components/memory/RoundSettings';
-import { TopBar } from '@/components/TopBar';
 import { type Stage, STAGES } from '@/core/memory';
 import { type SendMemory, useLesson } from '@/hooks/useLesson';
 import { makeMemoryLesson, type MemoryState } from '@/services/MemoryLesson';
@@ -24,24 +22,16 @@ export default function MemoryScreen() {
 }
 
 function Memory({ stage, onRestart }: { stage: Stage; onRestart: () => void }) {
-  const insets = useSafeAreaInsets();
   const { state, send } = useLesson(makeMemoryLesson, stage);
 
   return (
-    <View className="flex-1 bg-cream" style={{ paddingTop: insets.top }}>
-      <View className="mx-auto w-full max-w-xl px-5">
-        <TopBar back="/memory" leave progress={progressOf(state)} label="Stage progress">
-          <RoundSettings playing={isPlaying(state)} />
-        </TopBar>
-      </View>
-      <ScrollView className="flex-1" contentContainerClassName="grow">
-        <View
-          className="mx-auto w-full max-w-xl grow px-5 pt-2 web:max-h-[860px]"
-          style={{ paddingBottom: insets.bottom + 20 }}>
-          {state && <Step stage={stage} state={state} send={send} onRestart={onRestart} />}
-        </View>
-      </ScrollView>
-    </View>
+    <LessonPage
+      back="/memory"
+      progress={progressOf(state)}
+      label="Stage progress"
+      action={<RoundSettings playing={isPlaying(state)} />}>
+      {state && <Step stage={stage} state={state} send={send} onRestart={onRestart} />}
+    </LessonPage>
   );
 }
 

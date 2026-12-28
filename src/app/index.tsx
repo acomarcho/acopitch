@@ -9,6 +9,7 @@ import { TrainerCard } from '@/components/TrainerCard';
 import { VoicePicker } from '@/components/VoicePicker';
 import { Icon } from '@/components/ui/icon';
 import { Heading, Text } from '@/components/ui/text';
+import { GUESS_LEVELS } from '@/core/guess';
 import { LEVELS } from '@/core/levels';
 import { STAGES } from '@/core/memory';
 import { useProgress } from '@/hooks/useProgress';
@@ -24,7 +25,6 @@ const FLOATING = [
 ];
 
 const COMING_SOON: ReadonlyArray<{ title: string; icon: LucideIcon }> = [
-  { title: 'Perfect pitch', icon: Music },
   { title: 'Intervals', icon: MoveVertical },
   { title: 'Chords', icon: Layers },
   { title: 'Scales', icon: TrendingUp },
@@ -78,15 +78,24 @@ export default function Home() {
               levels={LEVELS}
               stars={stars}
             />
+            <TrainerCard
+              title="Perfect pitch"
+              subtitle="Hear a note, name it"
+              icon={Music}
+              look="ocean"
+              href="/guess"
+              levels={GUESS_LEVELS}
+              stars={stars}
+            />
           </View>
 
           <View className="gap-3">
             <Text className="font-strong text-ink-soft">Coming soon</Text>
-            <View className="flex-row flex-wrap gap-3">
+            <View className="flex-row gap-3">
               {COMING_SOON.map(({ title, icon }) => (
                 <View
                   key={title}
-                  className="min-w-[46%] flex-1 flex-row items-center gap-3 rounded-[22px] border-2 border-line px-4 py-4">
+                  className="flex-1 items-center gap-2 rounded-[22px] border-2 border-line py-4">
                   <Icon as={icon} className="text-ink-faint" />
                   <Text className="font-strong text-ink-faint">{title}</Text>
                 </View>

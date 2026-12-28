@@ -7,6 +7,7 @@ import * as Stream from 'effect/Stream';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 import { useEffect, useRef, useState } from 'react';
 
+import type { GuessEvent } from '@/services/GuessLesson';
 import type { LessonEvent } from '@/services/Lesson';
 import type { MemoryEvent } from '@/services/MemoryLesson';
 import type { Microphone } from '@/services/Microphone';
@@ -17,6 +18,7 @@ import type { Speaker } from '@/services/Speaker';
 
 export type Send = (event: LessonEvent) => void;
 export type SendMemory = (event: MemoryEvent) => void;
+export type SendGuess = (event: GuessEvent) => void;
 export type SendShared = (event: SharedEvent) => void;
 
 interface Running<State, Event> {
@@ -27,7 +29,7 @@ interface Running<State, Event> {
 
 /**
  * Runs a lesson for as long as the screen is open. Leaving stops the sound and the microphone.
- * `make` is `makeLesson` or `makeMemoryLesson`.
+ * `make` is `makeLesson`, `makeMemoryLesson` or `makeGuessLesson`.
  */
 export const useLesson = <Level, State, Event>(
   make: (
