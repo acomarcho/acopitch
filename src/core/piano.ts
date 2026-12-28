@@ -3,8 +3,8 @@ export const NOTE_SECONDS = 1.6;
 /** The longest a note can ring. The recordings in assets/piano last this long at any speed. */
 export const LONGEST_SECONDS = 4;
 
-/** The recorded notes: F#2 to F#5, one every 3 semitones. */
-export const RECORDED = [42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78] as const;
+/** The recorded notes: F#2 to C6, one every 3 semitones. */
+export const RECORDED = [42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84] as const;
 export type Recorded = (typeof RECORDED)[number];
 
 /** The closest recording, and how much faster to play it to land exactly on the pitch. */

@@ -68,6 +68,14 @@ describe('the piano', () => {
     }
   });
 
+  it('plays the high octave of the guessing trainer on pitch too', () => {
+    for (let pitch = 77; pitch <= 83; pitch++) {
+      for (const seconds of [0.1, 0.3, 0.6, 0.9, 1.2, 1.4]) {
+        assert.closeTo(heardAt(pitch, seconds), pitch, 0.05, `note ${pitch} after ${seconds} s`);
+      }
+    }
+  });
+
   it('can still be heard after 3.5 seconds', () => {
     for (const { samples, sampleRate } of recordings.values()) {
       const loudness = (from: number) =>

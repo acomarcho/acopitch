@@ -19,8 +19,9 @@ SECONDS = 4.4  # the app plays up to 4 seconds, and up to 6% faster
 FADE = 0.5
 DECAY_DB = 4  # how much a note drops per second, before the fade at the end
 MOST_BOOST_DB = 30
+MOST_BOOST_HIGH_DB = 40  # the notes above F#5 die out sooner
 LOUDEST = 0.38  # phones can crackle on anything much louder
-NOTES = ['F#2', 'A2', 'C3', 'D#3', 'F#3', 'A3', 'C4', 'D#4', 'F#4', 'A4', 'C5', 'D#5', 'F#5']
+NOTES = ['F#2', 'A2', 'C3', 'D#3', 'F#3', 'A3', 'C4', 'D#4', 'F#4', 'A4', 'C5', 'D#5', 'F#5', 'A5', 'C6']
 LOWEST = 42  # MIDI number of F#2, the others follow in steps of 3
 OUT = Path(__file__).parent.parent / 'assets' / 'piano'
 
@@ -70,6 +71,7 @@ def soften_peaks(sound):
 
 def even_fade(sound, hz):
     """Gives every overtone the same smooth fade, starting right after the hammer."""
+    most_boost = MOST_BOOST_DB if hz < 800 else MOST_BOOST_HIGH_DB
     size, hop = 4096, 512
     window = np.sqrt(np.hanning(size + 1)[:-1])
     padded = np.pad(sound, size)
@@ -86,7 +88,7 @@ def even_fade(sound, hz):
         if level[begin] < loudest * 10 ** (-40 / 20):
             continue
         wanted = level[begin] * 10 ** (-DECAY_DB * since / 20)
-        gain = np.clip(wanted / np.maximum(level, 1e-9), 0.1, 10 ** (MOST_BOOST_DB / 20))
+        gain = np.clip(wanted / np.maximum(level, 1e-9), 0.1, 10 ** (most_boost / 20))
         gain[time < 0.15] = 1
         gain = np.convolve(np.pad(gain, 4, mode='edge'), smooth, 'valid')
         frames[:, overtone == n] *= gain[:, None]
