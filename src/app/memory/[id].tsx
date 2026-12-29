@@ -12,6 +12,7 @@ import { RoundSettings } from '@/components/memory/RoundSettings';
 import { type Stage, STAGES } from '@/core/memory';
 import { type SendMemory, useLesson } from '@/hooks/useLesson';
 import { makeMemoryLesson, type MemoryState } from '@/services/MemoryLesson';
+import { memoryProgress } from '@/services/lessonProgress';
 
 export default function MemoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -27,7 +28,7 @@ function Memory({ stage, onRestart }: { stage: Stage; onRestart: () => void }) {
   return (
     <LessonPage
       back="/memory"
-      progress={progressOf(state)}
+      progress={state ? memoryProgress(state) : 0}
       label="Stage progress"
       action={<RoundSettings playing={isPlaying(state)} />}>
       {state && <Step stage={stage} state={state} send={send} onRestart={onRestart} />}
@@ -37,12 +38,6 @@ function Memory({ stage, onRestart }: { stage: Stage; onRestart: () => void }) {
 
 const isPlaying = (state: MemoryState | undefined): boolean =>
   state !== undefined && state.phase._tag !== 'Intro' && state.phase._tag !== 'Finished';
-
-const progressOf = (state: MemoryState | undefined): number => {
-  if (!state || state.phase._tag === 'Intro') return 0;
-  if (state.phase._tag === 'Finished') return 1;
-  return (state.index + (state.phase._tag === 'Result' ? 1 : 0)) / state.rounds.length;
-};
 
 function Step({
   stage,

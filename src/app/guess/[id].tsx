@@ -10,6 +10,7 @@ import { Trouble } from '@/components/lesson/Trouble';
 import { GUESS_LEVELS, type GuessLevel } from '@/core/guess';
 import { type SendGuess, useLesson } from '@/hooks/useLesson';
 import { type GuessState, makeGuessLesson } from '@/services/GuessLesson';
+import { guessProgress } from '@/services/lessonProgress';
 
 export default function GuessScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,17 +23,11 @@ export default function GuessScreen() {
 function Guess({ level, onRestart }: { level: GuessLevel; onRestart: () => void }) {
   const { state, send } = useLesson(makeGuessLesson, level);
   return (
-    <LessonPage back="/guess" progress={progressOf(state)} label="Lesson progress">
+    <LessonPage back="/guess" progress={state ? guessProgress(state) : 0} label="Lesson progress">
       {state && <Step level={level} state={state} send={send} onRestart={onRestart} />}
     </LessonPage>
   );
 }
-
-const progressOf = (state: GuessState | undefined): number => {
-  if (!state || state.phase._tag === 'Intro') return 0;
-  if (state.phase._tag === 'Finished') return 1;
-  return (state.index + (state.phase._tag === 'Result' ? 1 : 0)) / state.questions.length;
-};
 
 function Step({
   level,
