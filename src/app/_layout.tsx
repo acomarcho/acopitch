@@ -1,8 +1,5 @@
 import '@/global.css';
 
-import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
-import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
-import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,9 +10,9 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function Layout() {
   const [loaded, failed] = useFonts({
-    Fredoka_600SemiBold,
-    Nunito_600SemiBold,
-    Nunito_800ExtraBold,
+    Fredoka_600SemiBold: require('../../assets/fonts/Fredoka_600SemiBold.ttf'),
+    Nunito_600SemiBold: require('../../assets/fonts/Nunito_600SemiBold.ttf'),
+    Nunito_800ExtraBold: require('../../assets/fonts/Nunito_800ExtraBold.ttf'),
   });
   const ready = loaded || failed !== null;
 

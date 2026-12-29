@@ -71,3 +71,7 @@ The microphone is the only service with two versions: `MicrophoneLive.web.ts` an
 ## The piano
 
 `assets/piano` holds 15 notes, one every 3 semitones. The app plays the closest one a little faster or slower to get the notes in between. `scripts/make-piano.py` made them from the [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) by Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). They were tuned, shortened, and given an even fade, so a note never seems to sink while it rings.
+
+## The fonts
+
+`assets/fonts` holds [Fredoka](https://github.com/hafontia/Fredoka-One) and [Nunito](https://github.com/googlefonts/nunito) with only the Latin letters, so the website opens sooner. `scripts/make-fonts.py` made them. Both are under the SIL Open Font License, which is next to them.
