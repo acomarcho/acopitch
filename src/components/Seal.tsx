@@ -1,13 +1,8 @@
-import { type ReactNode, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+
+import { type Motion, Moving } from '@/components/Moving';
 
 export type SealMood = 'smile' | 'listen' | 'sing' | 'think' | 'sleep' | 'wash';
 
@@ -22,6 +17,17 @@ const OUTLINE = {
 } as const;
 const DARK = '#3B2340';
 const HEADBAND = 'M42 118C42 60 84 28 140 28s98 32 98 90';
+
+const BREATHING: Motion = {
+  animationName: {
+    from: { transform: 'scaleY(1) scaleX(1)' },
+    to: { transform: 'scaleY(1.025) scaleX(0.992)' },
+  },
+  animationDuration: '1600ms',
+  animationTimingFunction: 'ease-in-out',
+  animationIterationCount: 'infinite',
+  animationDirection: 'alternate',
+};
 
 const Eyes = ({ mood }: { mood: SealMood }) => {
   if (mood === 'listen' || mood === 'wash') {
@@ -132,22 +138,13 @@ export function Seal({
   width?: number;
   outfit?: SealOutfit;
 }) {
-  const breath = useSharedValue(0);
-  useEffect(() => {
-    breath.value = withRepeat(
-      withTiming(1, { duration: 1600, easing: Easing.inOut(Easing.sin) }),
-      -1,
-      true
-    );
-  }, [breath]);
-  const breathing = useAnimatedStyle(() => ({
-    transformOrigin: 'bottom',
-    transform: [{ scaleY: 1 + breath.value * 0.025 }, { scaleX: 1 - breath.value * 0.008 }],
-  }));
   const headphones = mood === 'listen' || mood === 'sing';
 
   return (
-    <Animated.View style={[{ width, height: width * 0.75 }, breathing]} aria-hidden>
+    <Moving
+      motion={BREATHING}
+      style={{ width, height: width * 0.75, transformOrigin: 'bottom' }}
+      aria-hidden>
       <Svg width="100%" height="100%" viewBox="0 0 280 210">
         <Path
           {...OUTLINE}
@@ -190,7 +187,7 @@ export function Seal({
           <Path fill="#fff" {...OUTLINE} d="M172 214c-8-18-14-36-2-42 12-5 24 12 28 42" />
         )}
       </Svg>
-    </Animated.View>
+    </Moving>
   );
 }
 
