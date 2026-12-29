@@ -66,7 +66,7 @@ The APK is signed with the debug key. That is fine for trying it out, not for th
 - `src/services`: everything that can fail or takes time, written in [Effect](https://effect.website). `Lesson.ts` is one lesson of relative pitch from start to finish, `MemoryLesson.ts` one stage of pitch memory, and `GuessLesson.ts` one level of perfect pitch. `Session.ts` holds what they share. The microphone, speaker and storage are services, so the tests swap in fake ones.
 - `src/components`, `src/app`: screens. They show the state of the lesson and send it events.
 
-The microphone is the only service with two versions: `MicrophoneLive.web.ts` and `MicrophoneLive.ts` (phones).
+The microphone is the only service with two versions: `MicrophoneLive.web.ts` and `MicrophoneLive.ts` (phones). `AppBanner` and `useStepFocus` are split the same way, so no other file asks which system it runs on.
 
 ## The piano
 
