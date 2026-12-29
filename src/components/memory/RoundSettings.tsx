@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
-import Animated, { SlideInDown } from 'react-native-reanimated';
+import { Dimensions, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WaitSettings } from '@/components/memory/WaitSettings';
+import { Moving } from '@/components/Moving';
 import { IconButton } from '@/components/ui/icon-button';
 import { SlidersHorizontal, X } from '@/components/ui/icons';
 import { Heading, Text } from '@/components/ui/text';
@@ -14,6 +14,8 @@ export function RoundSettings({ playing }: { playing: boolean }) {
   const save = useProgress();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
+  /** Taken when it opens, so resizing the window doesn't slide the sheet in again. */
+  const [height, setHeight] = useState(0);
   const close = () => setOpen(false);
   return (
     <>
@@ -21,7 +23,10 @@ export function RoundSettings({ playing }: { playing: boolean }) {
         icon={SlidersHorizontal}
         iconClassName="text-ink-soft"
         aria-label="Settings"
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          setHeight(Dimensions.get('window').height);
+          setOpen(true);
+        }}
       />
       <Modal
         visible={open}
@@ -37,7 +42,16 @@ export function RoundSettings({ playing }: { playing: boolean }) {
             onPress={close}
             className="absolute inset-0 bg-ink/40 web:cursor-default"
           />
-          <Animated.View entering={SlideInDown.duration(260)} pointerEvents="box-none">
+          <Moving
+            motion={{
+              animationName: {
+                from: { transform: `translateY(${height}px)` },
+                to: { transform: 'translateY(0px)' },
+              },
+              animationDuration: '260ms',
+              animationTimingFunction: 'ease-in-out',
+            }}
+            pointerEvents="box-none">
             <View
               className="mx-auto w-full max-w-xl gap-8 rounded-t-[32px] bg-cream px-5 pt-6 sm:rounded-[32px] sm:px-8 sm:pt-8"
               style={{ paddingBottom: insets.bottom + 32 }}>
@@ -55,7 +69,7 @@ export function RoundSettings({ playing }: { playing: boolean }) {
               </View>
               {save && <WaitSettings save={save} />}
             </View>
-          </Animated.View>
+          </Moving>
         </View>
       </Modal>
     </>
