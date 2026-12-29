@@ -14,25 +14,27 @@ const urls = readdirSync(dist, { recursive: true, withFileTypes: true })
   .map((entry) => '/' + relative(dist, join(entry.parentPath, entry.name)).split(sep).join('/'))
   .sort();
 
-// Every page shows nothing until its frame and the fonts are there. Without this, the browser only
-// finds out about them after it has downloaded and started all the other scripts.
-const find = (what, pattern, count) => {
-  const found = urls.filter((url) => pattern.test(url));
-  if (found.length !== count) throw new Error(`Expected ${count} ${what}, found ${found.length}`);
-  return found;
-};
-const early = [
-  ...find('layout script', /\/_layout-[^/]+\.js$/, 1).map((url) => `href="${url}" as="script"`),
-  ...find('fonts', /\.ttf$/, 3).map((url) => `href="${url}" as="font" crossorigin`),
-].map((link) => `<link rel="preload" ${link}>`);
+// Every page shows nothing until the fonts are there. Without this, the browser only finds out about
+// them after it has downloaded and started the scripts.
+const fonts = urls.filter((url) => url.endsWith('.ttf'));
+if (fonts.length !== 3) throw new Error(`Expected 3 fonts, found ${fonts.length}`);
+const preloads = fonts.map((url) => `<link rel="preload" href="${url}" as="font" crossorigin>`);
 
 const index = join(dist, 'index.html');
 const html = readFileSync(index, 'utf8');
 if (!html.includes('serviceWorker')) {
+  // Every screen has a small script of its own. Expo would load it at the first tap, and React then
+  // waits 300 ms before it shows the screen. When it is already there, the screen opens at once.
+  const screens = urls
+    .filter((url) => url.endsWith('.js') && !html.includes(url))
+    .map((url) => `<script src="${url}" defer></script>`);
+  const entry = '<script src="/_expo/static/js/web/entry-';
+  if (html.split(entry).length !== 2) throw new Error('Expected 1 entry script in index.html');
   writeFileSync(
     index,
     html
-      .replace('</head>', `${early.join('')}</head>`)
+      .replace('</head>', `${preloads.join('')}</head>`)
+      .replace(entry, `${screens.join('')}${entry}`)
       .replace('</body>', `<script>${script}</script></body>`)
   );
 }
