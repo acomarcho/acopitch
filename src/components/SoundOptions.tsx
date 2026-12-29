@@ -19,7 +19,7 @@ export function SoundOptions({
   options: ReadonlyArray<number>;
   picked: ReadonlyArray<number>;
   playing: Option.Option<number>;
-  disabled: boolean;
+  disabled?: boolean;
   /** Set once the student answered: colours their sound and the right one. */
   answer?: { readonly picked: number; readonly right: number } | undefined;
   onPick: (pitch: number) => void;

@@ -83,7 +83,6 @@ export function Guessing({
             options={options}
             picked={picked === undefined ? [] : [picked]}
             playing={state.playing}
-            disabled={false}
             answer={take && { picked: take.pitch, right: take.target }}
             onPick={(sound) => (take ? listen(sound) : send(GuessEvent.Pick({ pitch: sound })))}
           />

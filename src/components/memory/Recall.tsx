@@ -51,7 +51,6 @@ export function Recall({
             options={round.options}
             picked={phase.picked}
             playing={state.playing}
-            disabled={false}
             onPick={(pitch) => send(MemoryEvent.Pick({ pitch }))}
           />
         ) : (

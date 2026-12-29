@@ -12,15 +12,7 @@ function IconImpl({ as: IconComponent, ...props }: IconProps) {
   return <IconComponent {...props} />;
 }
 
-cssInterop(IconImpl, {
-  className: {
-    target: 'style',
-    nativeStyleToProp: {
-      height: 'size',
-      width: 'size',
-    },
-  },
-});
+cssInterop(IconImpl, { className: 'style' });
 
 /** A Lucide icon that takes its colour from `className`, or from the button around it. */
 export function Icon({ as: IconComponent, className, size = 22, ...props }: IconProps) {
