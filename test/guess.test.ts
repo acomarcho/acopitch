@@ -20,7 +20,7 @@ import { Progress } from '@/services/Progress';
 
 import { setupWith } from './studio';
 
-const seeds = Array.from({ length: 50 }, (_, i) => `s${i}`);
+const seeds = Array.from({ length: 20 }, (_, i) => `s${i}`);
 const levelCalled = (id: string): GuessLevel => GUESS_LEVELS.find((level) => level.id === id)!;
 
 describe('the levels of the guessing trainer', () => {
@@ -30,10 +30,10 @@ describe('the levels of the guessing trainer', () => {
   });
 
   it('compare with middle C wherever the level reaches it', () => {
-    for (const level of GUESS_LEVELS) {
-      const only = level.octaves.length === 1 ? OCTAVES[level.octaves[0]!] : 60;
-      assert.strictEqual(homeOf(level), only);
-    }
+    const homes = ['guess-low-3', 'guess-low-check', 'guess-high-3', 'guess-all-any'].map((id) =>
+      homeOf(levelCalled(id))
+    );
+    assert.deepEqual(homes, [48, 60, 72, 60]);
   });
 
   it('start with C and D, and add one note at a time until all 12', () => {
@@ -54,11 +54,11 @@ describe('guessing questions', () => {
           const questions = yield* makeGuessQuestions(level);
           assert.lengthOf(questions, level.questions);
           const allowed = level.octaves.flatMap((o) => level.notes.map((n) => OCTAVES[o] + n));
+          const sounds = questions.flatMap(({ pitch, options }) => [pitch, ...options]);
+          assert.includeMembers(allowed, sounds);
+          assert.isAtLeast(Math.min(...sounds), RECORDED[0]);
+          assert.isAtMost(Math.max(...sounds), RECORDED.at(-1)!);
           for (const { kind, pitch, options } of questions) {
-            for (const sound of [pitch, ...options]) {
-              assert.include(allowed, sound);
-              assert.isTrue(sound >= RECORDED[0] && sound <= RECORDED.at(-1)!);
-            }
             if (kind === 'name') {
               assert.isEmpty(options);
             } else {

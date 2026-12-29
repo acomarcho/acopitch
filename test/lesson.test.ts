@@ -121,7 +121,7 @@ describe('a lesson', () => {
     })
   );
 
-  it.effect('failing most notes gives no stars and saves nothing', () =>
+  it.effect('only first tries count, and no stars means nothing is saved', () =>
     Effect.gen(function* () {
       const t = yield* setup();
       yield* t.send(LessonEvent.Start({ mode: 'pick' }));
@@ -135,6 +135,14 @@ describe('a lesson', () => {
         yield* t.send(LessonEvent.Submit());
         yield* t.reach('Comparing');
         yield* t.send(LessonEvent.Guess({ direction: 'lower' }));
+        // Neither moving on nor getting it right on the second try counts.
+        if (i % 2 === 0) {
+          yield* t.send(LessonEvent.TryAgain());
+          yield* t.reach('Picking');
+          yield* t.send(LessonEvent.Pick({ pitch: target }));
+          yield* t.send(LessonEvent.Submit());
+          yield* t.reach('Result');
+        }
         yield* t.send(next);
       }
       assert.deepInclude(yield* t.reach('Finished'), { correct: 0, stars: 0 });
@@ -302,10 +310,11 @@ describe('saved progress', () => {
       return yield* SubscriptionRef.get(progress.save);
     }).pipe(Effect.provide(KeyValueStore.layerMemory));
 
-  it.effect('keeps the best stars', () =>
+  it.effect('keeps the best stars and every setting', () =>
     Effect.gen(function* () {
-      const save = yield* load('{"stars":{"mi":3},"voice":"high"}');
-      assert.deepStrictEqual(save, { stars: { mi: 3 }, voice: 'high' });
+      const stored =
+        '{"stars":{"mi":3},"voice":"high","helper":true,"melodySeconds":5,"melody":true}';
+      assert.deepStrictEqual(yield* load(stored), JSON.parse(stored));
     })
   );
 
