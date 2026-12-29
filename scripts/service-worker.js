@@ -8,12 +8,16 @@ const sha256 = async (response) => {
 };
 
 const download = async ([url, expected]) => {
-  const response = await fetch(new Request(url, { cache: 'reload' }));
+  // The page usually has just loaded most of these. `no-cache` keeps the browser's own copy when
+  // the host says it is still the right one, and `reload` is there for when that copy is wrong.
+  for (const cache of ['no-cache', 'reload']) {
+    const response = await fetch(new Request(url, { cache }));
+    if ((await sha256(response.clone())) === expected) return [url, response];
+  }
   // Right after a deploy, Cloudflare answers files it does not have yet with the front page and
   // status 200. Then nothing is saved, the last version keeps working, and the browser tries
   // again on the next visit.
-  if ((await sha256(response.clone())) !== expected) throw new Error(`Not the right file: ${url}`);
-  return [url, response];
+  throw new Error(`Not the right file: ${url}`);
 };
 
 const install = async () => {

@@ -19,6 +19,8 @@ type Handler = (event: {
 /** One browser: what it saved stays there while the website changes. */
 const makeBrowser = () => {
   const saved = new Map<string, Map<string, Response>>();
+  /** Copies in the browser's own cache that the host still calls right. */
+  const kept: Site = {};
   const pathOf = (request: string | { url: string }) =>
     new URL(typeof request === 'string' ? request : request.url, SITE).pathname;
   const caches = {
@@ -53,13 +55,18 @@ const makeBrowser = () => {
         location: { origin: SITE },
         Request: class {
           url: string;
-          constructor(url: string) {
+          cache: string;
+          constructor(url: string, options: { cache: string }) {
             this.url = SITE + url;
+            this.cache = options.cache;
           }
         },
         // Like Cloudflare: a file it doesn't have is the front page, with status 200.
-        fetch: async (request: { url: string }) =>
-          new Response(online[pathOf(request)] ?? online['/']),
+        fetch: async (request: { url: string; cache: string }) => {
+          const path = pathOf(request);
+          const copy = request.cache === 'reload' ? undefined : kept[path];
+          return new Response(copy ?? online[path] ?? online['/']);
+        },
         self: {
           addEventListener: (type: string, handler: Handler) => handlers.set(type, handler),
           skipWaiting: async () => {},
@@ -85,7 +92,7 @@ const makeBrowser = () => {
     };
     return { install: () => start('install'), activate: () => start('activate'), open };
   };
-  return { saved, visit };
+  return { saved, kept, visit };
 };
 
 const FIRST: Site = { '/': 'page 1', '/entry-1.js': 'code 1', '/memory-1.js': 'memory 1' };
@@ -116,6 +123,17 @@ describe('the offline copy of the website', () => {
     const browser = makeBrowser();
     await rejects((await browser.visit(SECOND, { ...SECOND, '/': 'page 1' })).install());
     assert.strictEqual(browser.saved.size, 0);
+  });
+
+  it('uses what the browser just downloaded, and replaces a wrong copy', async () => {
+    const browser = makeBrowser();
+    browser.kept['/entry-1.js'] = 'code 1';
+    browser.kept['/memory-1.js'] = 'cut off';
+    const { '/entry-1.js': _, ...online } = FIRST;
+    const worker = await browser.visit(FIRST, online);
+    await worker.install();
+    assert.strictEqual(await worker.open('/entry-1.js'), 'code 1');
+    assert.strictEqual(await worker.open('/memory-1.js'), 'memory 1');
   });
 
   it('keeps the last version for pages that are still open, and drops older ones', async () => {
