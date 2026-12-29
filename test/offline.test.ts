@@ -71,7 +71,9 @@ const makeBrowser = () => {
       new Promise<unknown>((resolve) =>
         handlers.get(type)!({ waitUntil: resolve, respondWith: () => {} })
       );
+    /** Opens an address with the host gone, so only saved files can answer. */
     const open = async (url: string, mode = 'no-cors') => {
+      online = {};
       const response = await new Promise<Response>((resolve) =>
         handlers.get('fetch')!({
           request: { url: SITE + url, method: 'GET', mode },

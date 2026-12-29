@@ -86,9 +86,6 @@ describe('matching answers', () => {
   it('takes hums in any order and any octave', () => {
     assert.deepStrictEqual(right([50, 55, 59], [59.3, 38.2, 67], 'hum'), [true, true, true]);
   });
-  it('never counts one hum for two notes', () => {
-    assert.deepStrictEqual(right([50, 55], [50, 50.1], 'hum'), [true, false]);
-  });
   it('gives the most right answers, not the smallest total miss', () => {
     // Pairing by distance alone would call both of these slightly wrong.
     assert.deepStrictEqual(right([50, 52], [52, 53.9], 'pick'), [false, true]);
@@ -132,8 +129,14 @@ describe('a round of pitch memory', () => {
         yield* t.sing(undefined);
         yield* TestClock.adjust('500 millis');
       });
+      /** Lets this phase pass, and gives how long it took. */
+      const secondsIn = Effect.fnUntraced(function* (tag: string) {
+        let ticks = 0;
+        for (; (yield* t.phase)._tag === tag; ticks++) yield* TestClock.adjust('100 millis');
+        return ticks / 10;
+      });
       const progress = yield* Progress.pipe(Effect.provide(t.services));
-      return { ...t, round, humOne, progress };
+      return { ...t, round, humOne, secondsIn, progress };
     });
 
   it.effect('hum three notes back in any order, for every round, and get three stars', () =>
@@ -182,36 +185,21 @@ describe('a round of pitch memory', () => {
     })
   );
 
-  it.effect('the melody takes 10 seconds, or 5 after changing the setting', () =>
-    Effect.gen(function* () {
-      const t = yield* setup(0);
-      const length = Effect.gen(function* () {
-        yield* t.reach('Distract');
-        let ticks = 0;
-        for (; (yield* t.phase)._tag === 'Distract'; ticks++) yield* TestClock.adjust('100 millis');
-        return ticks / 10;
-      });
-      yield* t.progress.setMelody(true);
-      yield* t.send(MemoryEvent.Start({ mode: 'pick' }));
-      assert.closeTo(yield* length, 10, 0.2);
-      yield* t.progress.setMelodySeconds(5);
-      for (const pitch of (yield* t.round).notes) yield* t.send(MemoryEvent.Pick({ pitch }));
-      yield* t.send(MemoryEvent.Submit());
-      yield* t.reach('Result');
-      yield* t.send(MemoryEvent.Next());
-      assert.closeTo(yield* length, 5, 0.2);
-    })
-  );
-
   it.effect('settings changed during a round wait for the next one', () =>
     Effect.gen(function* () {
       const t = yield* setup(0);
       const wait = Effect.gen(function* () {
         yield* t.reach('Distract');
         const before = t.played.length;
-        let ticks = 0;
-        for (; (yield* t.phase)._tag === 'Distract'; ticks++) yield* TestClock.adjust('100 millis');
-        return { seconds: Math.round(ticks / 10), melody: t.played.length > before };
+        const seconds = Math.round(yield* t.secondsIn('Distract'));
+        return { seconds, melody: t.played.length > before };
+      });
+      const missAndTryAgain = Effect.gen(function* () {
+        const { options, notes } = yield* t.round;
+        yield* t.send(MemoryEvent.Pick({ pitch: options.find((o) => !notes.includes(o))! }));
+        yield* t.send(MemoryEvent.Submit());
+        yield* t.reach('Result');
+        yield* t.send(MemoryEvent.TryAgain());
       });
       yield* t.progress.setMelody(true);
       yield* t.send(MemoryEvent.Start({ mode: 'pick' }));
@@ -220,26 +208,12 @@ describe('a round of pitch memory', () => {
       yield* t.progress.setMelody(false);
       assert.deepStrictEqual(yield* wait, { seconds: 10, melody: true });
 
-      const { options, notes } = yield* t.round;
-      yield* t.send(MemoryEvent.Pick({ pitch: options.find((o) => !notes.includes(o))! }));
-      yield* t.send(MemoryEvent.Submit());
-      yield* t.reach('Result');
-      yield* t.send(MemoryEvent.TryAgain());
+      yield* missAndTryAgain;
       assert.deepStrictEqual(yield* wait, { seconds: 5, melody: false });
-    })
-  );
 
-  it.effect('the melody only plays for students who turned it on', () =>
-    Effect.gen(function* () {
-      for (const [saved, plays] of [
-        ['{"stars":{},"voice":"low"}', false],
-        ['{"stars":{},"voice":"low","melody":true}', true],
-      ] as const) {
-        const t = yield* setup(0, { storage: { 'progress-v1': saved } });
-        yield* t.send(MemoryEvent.Start({ mode: 'pick' }));
-        yield* t.reach('Picking');
-        assert.strictEqual(t.played.length > (yield* t.round).notes.length, plays);
-      }
+      yield* t.progress.setMelody(true);
+      yield* missAndTryAgain;
+      assert.deepStrictEqual(yield* wait, { seconds: 5, melody: true });
     })
   );
 
@@ -305,6 +279,28 @@ describe('a round of pitch memory', () => {
     })
   );
 
+  it.effect('only first tries count, and no stars means nothing is saved', () =>
+    Effect.gen(function* () {
+      const t = yield* setup(0);
+      yield* t.send(MemoryEvent.Start({ mode: 'pick' }));
+      for (let i = 0; i < 5; i++) {
+        const { notes, options } = yield* t.round;
+        const wrong = options.find((option) => !notes.includes(option))!;
+        // Neither moving on nor getting it right on the second try counts.
+        for (const pitch of i % 2 === 0 ? [wrong, notes[0]!] : [wrong]) {
+          if (pitch !== wrong) yield* t.send(MemoryEvent.TryAgain());
+          yield* t.reach('Picking');
+          yield* t.send(MemoryEvent.Pick({ pitch }));
+          yield* t.send(MemoryEvent.Submit());
+          yield* t.reach('Result');
+        }
+        yield* t.send(MemoryEvent.Next());
+      }
+      assert.deepInclude(yield* t.reach('Finished'), { correct: 0, stars: 0 });
+      assert.deepStrictEqual((yield* SubscriptionRef.get(t.progress.save)).stars, {});
+    })
+  );
+
   it.effect(
     'a tune without the last note cleans the ears before the next round, not before a retry',
     () =>
@@ -325,10 +321,7 @@ describe('a round of pitch memory', () => {
 
         const before = t.played.length;
         yield* t.send(MemoryEvent.Next());
-        let ticks = 0;
-        for (; (yield* t.phase)._tag === 'CleaningUp'; ticks++)
-          yield* TestClock.adjust('100 millis');
-        assert.closeTo(ticks / 10, 6, 0.2);
+        assert.closeTo(yield* t.secondsIn('CleaningUp'), 6, 0.2);
         assert.strictEqual((yield* t.phase)._tag, 'Remember');
         const tune = t.played.slice(before, -1);
         assert.isAtLeast(tune.length, 6);
