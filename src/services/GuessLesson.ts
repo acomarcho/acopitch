@@ -3,10 +3,8 @@ import * as Effect from 'effect/Effect';
 import * as Option from 'effect/Option';
 
 import { type GuessLevel, type GuessQuestion, judgeGuess, makeGuessQuestions } from '@/core/guess';
-import { starsFor } from '@/core/levels';
 import { isCorrect, type Take } from '@/core/music';
 
-import { Progress } from './Progress';
 import { makeSession, type SessionState, type SharedEvent, type SharedPhase } from './Session';
 
 type OwnPhase = Data.TaggedEnum<{
@@ -33,7 +31,6 @@ export interface GuessState extends SessionState {
 
 /** One run through a level of the note guessing trainer. It never opens the microphone. */
 export const makeGuessLesson = Effect.fn('makeGuessLesson')(function* (level: GuessLevel) {
-  const progress = yield* Progress;
   const questions = yield* makeGuessQuestions(level);
   const session = yield* makeSession<GuessState, GuessEvent>({
     mode: 'pick',
@@ -42,7 +39,7 @@ export const makeGuessLesson = Effect.fn('makeGuessLesson')(function* (level: Gu
     phase: GuessPhase.Intro(),
     playing: Option.none(),
   });
-  const { state, events, patch, show, waitFor, waitAndReplay, play, playAside } = session;
+  const { state, events, show, waitFor, waitAndReplay, play, playAside } = session;
 
   /** Plays sounds until the student answers. Any tap cuts off the sound before it. */
   const guess = Effect.fnUntraced(function* (question: GuessQuestion) {
@@ -76,16 +73,7 @@ export const makeGuessLesson = Effect.fn('makeGuessLesson')(function* (level: Gu
 
   const run = Effect.gen(function* () {
     yield* waitAndReplay('Start');
-    let correct = 0;
-    for (const [index, question] of questions.entries()) {
-      yield* patch({ index });
-      const last = questions[index - 1];
-      if (last) yield* session.cleanUp([last.pitch]);
-      if (yield* ask(question)) correct++;
-    }
-    const stars = starsFor(correct, questions.length);
-    if (stars > 0) yield* progress.finish(level, stars);
-    yield* show(GuessPhase.Finished({ correct, total: questions.length, stars }));
+    yield* session.askAll(level, questions, ({ pitch }) => [pitch], ask);
   });
 
   return { state, events, run };

@@ -5,7 +5,7 @@ import * as Stream from 'effect/Stream';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 
 import { emptyHold, stepHold } from '@/core/hold';
-import { type Level, starsFor } from '@/core/levels';
+import type { Level } from '@/core/levels';
 import {
   type Direction,
   isCorrect,
@@ -181,16 +181,7 @@ export const makeLesson = Effect.fn('makeLesson')(function* (level: Level) {
     const { voice } = yield* SubscriptionRef.get(progress.save);
     const questions = yield* makeQuestions(level, voice);
     yield* patch({ mode, questions });
-    let correct = 0;
-    for (const [index, question] of questions.entries()) {
-      yield* patch({ index });
-      const last = questions[index - 1];
-      if (last) yield* session.cleanUp([last.key, pitchOf(last.note, last.key)]);
-      if (yield* ask(question)) correct++;
-    }
-    const stars = starsFor(correct, questions.length);
-    if (stars > 0) yield* progress.finish(level, stars);
-    yield* show(Phase.Finished({ correct, total: questions.length, stars }));
+    yield* session.askAll(level, questions, ({ key, note }) => [key, pitchOf(note, key)], ask);
   });
 
   return { state, events, run };

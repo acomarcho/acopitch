@@ -6,11 +6,12 @@ import * as Queue from 'effect/Queue';
 import * as RcRef from 'effect/RcRef';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 
-import type { Stars } from '@/core/levels';
+import { type Stars, starsFor } from '@/core/levels';
 import { makeMelody } from '@/core/memory';
 
 import type { MicError, MicFailed, SoundFailed } from './errors';
 import { Microphone } from './Microphone';
+import { Progress } from './Progress';
 import { Speaker } from './Speaker';
 
 /** Long enough to forget the last notes, short enough to not get in the way. */
@@ -64,8 +65,8 @@ const isListen = (event: Tagged): event is Extract<SharedEvent, { _tag: 'Listen'
   event._tag === 'Listen';
 
 /**
- * What the trainers share: the state the screen reads, the events it sends, and the sound and
- * microphone around them. Everything stops when the scope closes.
+ * What the trainers share: the state the screen reads, the events it sends, the sound and
+ * microphone around them, and the way from the first question to the stars. Everything stops when the scope closes.
  */
 export const makeSession = <State extends SessionState, Event extends SharedEvent | Tagged>(
   initial: State
@@ -73,6 +74,7 @@ export const makeSession = <State extends SessionState, Event extends SharedEven
   Effect.gen(function* () {
     const speaker = yield* Speaker;
     const microphone = yield* Microphone;
+    const progress = yield* Progress;
 
     const state = yield* SubscriptionRef.make<State>(initial);
     const events = yield* Queue.unbounded<Event>();
@@ -166,6 +168,27 @@ export const makeSession = <State extends SessionState, Event extends SharedEven
         )
       );
 
+    /** Asks every question, with clean ears before each new one, and saves the stars. */
+    const askAll = Effect.fnUntraced(function* <Question>(
+      level: { readonly id: string },
+      questions: ReadonlyArray<Question>,
+      /** The notes that the clean-up tune after a question stays away from. */
+      notesOf: (question: Question) => ReadonlyArray<number>,
+      /** True when the answer was right at once. */
+      ask: (question: Question) => Effect.Effect<boolean>
+    ) {
+      let correct = 0;
+      for (const [index, question] of questions.entries()) {
+        yield* SubscriptionRef.update(state, (s) => ({ ...s, index }));
+        const last = questions[index - 1];
+        if (last) yield* cleanUp(notesOf(last));
+        if (yield* ask(question)) correct++;
+      }
+      const stars = starsFor(correct, questions.length);
+      if (stars > 0) yield* progress.finish(level, stars);
+      yield* show(SharedPhase.Finished({ correct, total: questions.length, stars }));
+    });
+
     return {
       speaker,
       state,
@@ -178,7 +201,7 @@ export const makeSession = <State extends SessionState, Event extends SharedEven
       aside,
       playAside,
       openMic,
-      cleanUp,
+      askAll,
       orTrouble,
     };
   });
