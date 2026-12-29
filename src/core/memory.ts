@@ -23,7 +23,7 @@ export const STAGES: ReadonlyArray<Stage> = [
   { id: 'memory-3', title: '3 notes', count: 3, rounds: 5, options: 6 },
 ];
 
-/** How long the melody between hearing and answering can last, in seconds. */
+/** How long the wait between hearing and answering can last, in seconds. */
 export const MELODY_SECONDS = [10, 5] as const;
 export type MelodySeconds = (typeof MELODY_SECONDS)[number];
 

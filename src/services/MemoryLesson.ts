@@ -23,7 +23,7 @@ import { makeSession, type SessionState, type SharedEvent, type SharedPhase } fr
 
 /** Long enough to take a note in. */
 const REMEMBER_SECONDS = 4;
-/** Quiet time to settle the notes in the head, before the melody starts. */
+/** Quiet time to settle the notes in the head, before the wait starts. */
 const PAUSE_SECONDS = 2;
 /** How often the ring moves on when no melody plays. */
 const SILENT_STEP = 0.25;
