@@ -13,6 +13,7 @@ import { Trouble } from '@/components/lesson/Trouble';
 import { type Level, LEVELS } from '@/core/levels';
 import { type Send, useLesson } from '@/hooks/useLesson';
 import { type LessonState, makeLesson } from '@/services/Lesson';
+import { lessonProgress } from '@/services/lessonProgress';
 
 export default function LessonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,19 +29,13 @@ function Lesson({ level, onRestart }: { level: Level; onRestart: () => void }) {
   return (
     <LessonPage
       back="/relative"
-      progress={progressOf(state)}
+      progress={state ? lessonProgress(state) : 0}
       label="Lesson progress"
       action={<HelperToggle />}>
       {state && <Step level={level} state={state} send={send} onRestart={onRestart} />}
     </LessonPage>
   );
 }
-
-const progressOf = (state: LessonState | undefined): number => {
-  if (!state || state.phase._tag === 'Intro') return 0;
-  if (state.phase._tag === 'Finished') return 1;
-  return (state.index + (state.phase._tag === 'Result' ? 1 : 0)) / state.questions.length;
-};
 
 function Step({
   level,
