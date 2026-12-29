@@ -4,7 +4,6 @@ import * as Option from 'effect/Option';
 import * as Stream from 'effect/Stream';
 import * as SubscriptionRef from 'effect/SubscriptionRef';
 
-import { starsFor } from '@/core/levels';
 import {
   makeMelody,
   makeRounds,
@@ -204,16 +203,7 @@ export const makeMemoryLesson = Effect.fn('makeMemoryLesson')(function* (stage: 
     const { voice } = yield* SubscriptionRef.get(progress.save);
     const rounds = yield* makeRounds(stage, voice);
     yield* patch({ mode, rounds });
-    let correct = 0;
-    for (const [index, round] of rounds.entries()) {
-      yield* patch({ index });
-      const last = rounds[index - 1];
-      if (last) yield* session.cleanUp(last.notes);
-      if (yield* ask(round)) correct++;
-    }
-    const stars = starsFor(correct, rounds.length);
-    if (stars > 0) yield* progress.finish(stage, stars);
-    yield* show(MemoryPhase.Finished({ correct, total: rounds.length, stars }));
+    yield* session.askAll(stage, rounds, ({ notes }) => notes, ask);
   });
 
   return { state, events, run };
